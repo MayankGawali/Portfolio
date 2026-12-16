@@ -1,0 +1,314 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ProjectStatus {
+  PLANNING
+  IN_PROGRESS
+  PRODUCTION
+  ARCHIVED
+}
+
+enum MediaKind {
+  IMAGE
+  VIDEO
+  DIAGRAM
+}
+
+enum ExperienceKind {
+  EXPERIENCE
+  INTERNSHIP
+  ACHIEVEMENT
+}
+
+enum MessageStatus {
+  UNREAD
+  READ
+  REPLIED
+  ARCHIVED
+}
+
+enum StorageProvider {
+  SUPABASE
+  LOCAL
+}
+
+model AdminUser {
+  id           String          @id @default(cuid())
+  email        String          @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  sessions     AdminSession[]
+  auditLogs    AdminAuditLog[]
+}
+
+model AdminSession {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      AdminUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AdminAuditLog {
+  id        String     @id @default(cuid())
+  userId    String?
+  user      AdminUser? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String
+  entityId  String?
+  details   Json?
+  ipAddress String?
+  createdAt DateTime   @default(now())
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+}
+
+model SiteSettings {
+  id                 String   @id @default("singleton")
+  siteTitle          String
+  siteTagline        String
+  heroBadge          String
+  heroName           String
+  heroRole           String
+  heroIntro          String   @db.Text
+  heroPhilosophy     String   @db.Text
+  availabilityText   String
+  availabilityOpen   Boolean  @default(true)
+  githubUsername     String?
+  whatsappUrl        String?
+  contactEmail       String?
+  seoTitle           String
+  seoDescription     String   @db.Text
+  seoOgImageUrl      String?
+  canonicalUrl       String?
+  showProficiency    Boolean  @default(false)
+  updatedAt          DateTime @updatedAt
+}
+
+model AboutProfile {
+  id                       String   @id @default("singleton")
+  headline                 String
+  personalIntro            String   @db.Text
+  developerJourney         String   @db.Text
+  technicalInterests       String   @db.Text
+  problemSolvingPhilosophy String   @db.Text
+  fullStackCapabilities    String   @db.Text
+  uiUxPhilosophy           String   @db.Text
+  engineeringPrinciples    String[] @default([])
+  portraitUrl              String?
+  portraitAlt              String?
+  location                 String?
+  updatedAt                DateTime @updatedAt
+}
+
+model SkillCategory {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  sortOrder   Int      @default(0)
+  isPublished Boolean  @default(true)
+  skills      Skill[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([sortOrder])
+}
+
+model Skill {
+  id          String        @id @default(cuid())
+  categoryId  String
+  category    SkillCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  name        String
+  iconKey     String        @default("code")
+  summary     String?
+  proficiency Int?
+  sortOrder   Int           @default(0)
+  isPublished Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([categoryId, sortOrder])
+}
+
+model Project {
+  id                    String         @id @default(cuid())
+  slug                  String         @unique
+  title                 String
+  subtitle              String?
+  description           String         @db.Text
+  category              String
+  status                ProjectStatus  @default(PRODUCTION)
+  coverImageUrl         String?
+  coverImageAlt         String?
+  techStack             String[]       @default([])
+  problemStatement      String?        @db.Text
+  solution              String?        @db.Text
+  technicalArchitecture String?        @db.Text
+  engineeringDecisions  String?        @db.Text
+  challenges            String?        @db.Text
+  outcomes              String?        @db.Text
+  caseStudyMarkdown     String?        @db.Text
+  liveUrl               String?
+  repoUrl               String?
+  isFeatured            Boolean        @default(false)
+  isPublished           Boolean        @default(false)
+  sortOrder             Int            @default(0)
+  media                 ProjectMedia[]
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+
+  @@index([isPublished, isFeatured, sortOrder])
+}
+
+model ProjectMedia {
+  id        String    @id @default(cuid())
+  projectId String
+  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String
+  caption   String?
+  kind      MediaKind @default(IMAGE)
+  sortOrder Int       @default(0)
+  createdAt DateTime  @default(now())
+
+  @@index([projectId, sortOrder])
+}
+
+model ExperienceEntry {
+  id           String         @id @default(cuid())
+  kind         ExperienceKind @default(EXPERIENCE)
+  roleTitle    String
+  organization String
+  location     String?
+  startDate    DateTime
+  endDate      DateTime?
+  isCurrent    Boolean        @default(false)
+  summary      String         @db.Text
+  highlights   String[]       @default([])
+  techUsed     String[]       @default([])
+  url          String?
+  sortOrder    Int            @default(0)
+  isPublished  Boolean        @default(false)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([isPublished, sortOrder])
+}
+
+model EducationEntry {
+  id           String    @id @default(cuid())
+  degree       String
+  fieldOfStudy String?
+  institution  String
+  location     String?
+  startDate    DateTime
+  endDate      DateTime?
+  isCurrent    Boolean   @default(false)
+  summary      String?   @db.Text
+  highlights   String[]  @default([])
+  sortOrder    Int       @default(0)
+  isPublished  Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([isPublished, sortOrder])
+}
+
+model Certification {
+  id            String    @id @default(cuid())
+  title         String
+  issuer        String
+  credentialId  String?
+  credentialUrl String?
+  issuedAt      DateTime?
+  expiresAt     DateTime?
+  summary       String?   @db.Text
+  sortOrder     Int       @default(0)
+  isPublished   Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([isPublished, sortOrder])
+}
+
+model SocialLink {
+  id           String   @id @default(cuid())
+  platform     String
+  label        String
+  url          String
+  iconKey      String   @default("globe")
+  sortOrder    Int      @default(0)
+  isPublished  Boolean  @default(true)
+  showInHero   Boolean  @default(true)
+  showInFooter Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([isPublished, sortOrder])
+}
+
+model ResumeAsset {
+  id            String   @id @default(cuid())
+  title         String
+  summary       String?  @db.Text
+  fileUrl       String
+  fileName      String
+  fileSize      Int
+  mimeType      String   @default("application/pdf")
+  versionLabel  String?
+  skillsSummary String[] @default([])
+  isPublished   Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isPublished, updatedAt])
+}
+
+model MediaAsset {
+  id              String          @id @default(cuid())
+  filename        String          @unique
+  originalName    String
+  mimeType        String
+  sizeBytes       Int
+  width           Int?
+  height          Int?
+  storageProvider StorageProvider @default(LOCAL)
+  storagePath     String
+  publicUrl       String
+  altText         String?
+  createdAt       DateTime        @default(now())
+}
+
+model ContactMessage {
+  id              String        @id @default(cuid())
+  name            String
+  email           String
+  subject         String
+  message         String        @db.Text
+  status          MessageStatus @default(UNREAD)
+  emailDelivered  Boolean       @default(false)
+  emailProviderId String?
+  emailError      String?
+  ipHash          String?
+  userAgent       String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([status, createdAt])
+}
