@@ -309,7 +309,7 @@ export function ProjectsSection({
                       viewport={{ once: true, amount: "some" }}
                       transition={{ duration: 0.4, delay: (index % 2) * 0.05 }}
                       className={cn(
-                        "group flex flex-col justify-between overflow-hidden rounded-2xl border border-ink/12 bg-surface/80 transition-colors hover:border-accent/40",
+                        "card-hover group flex flex-col justify-between overflow-hidden rounded-2xl border border-ink/12 bg-surface/80",
                         isWide ? "md:col-span-12 lg:flex-row" : "md:col-span-6"
                       )}
                     >

@@ -100,7 +100,7 @@ export function HeroSection({
                   direction="bottom"
                   effect="focus"
                   trigger="load"
-                  className="inline-flex flex-wrap gap-x-[0.26em]"
+                  className="inline-flex flex-wrap gap-x-[0.26em] text-ink"
                 />
               </h1>
             </div>

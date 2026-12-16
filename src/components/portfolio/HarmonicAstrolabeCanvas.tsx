@@ -7,9 +7,11 @@ import * as THREE from "three";
 function AstrolabeAssembly({
   pointerRef,
   reducedMotion,
+  palette,
 }: {
   pointerRef: React.MutableRefObject<{ x: number; y: number }>;
   reducedMotion: boolean;
+  palette: { accent: string; warm: string; hairline: string };
 }) {
   const outerRingRef = useRef<THREE.Mesh>(null);
   const innerRingRef = useRef<THREE.Mesh>(null);
@@ -55,8 +57,8 @@ function AstrolabeAssembly({
       <mesh ref={outerRingRef} rotation={[Math.PI / 3, 0.2, 0]}>
         <torusGeometry args={[2.05, 0.014, 12, 96]} />
         <meshStandardMaterial
-          color="#38e8c6"
-          emissive="#38e8c6"
+          color={palette.accent}
+          emissive={palette.accent}
           emissiveIntensity={0.45}
           metalness={0.6}
           roughness={0.25}
@@ -67,8 +69,8 @@ function AstrolabeAssembly({
       <mesh ref={innerRingRef} rotation={[-Math.PI / 4, 0.4, 0.2]}>
         <torusGeometry args={[1.55, 0.01, 10, 80]} />
         <meshStandardMaterial
-          color="#e5b567"
-          emissive="#e5b567"
+          color={palette.warm}
+          emissive={palette.warm}
           emissiveIntensity={0.25}
           metalness={0.7}
           roughness={0.3}
@@ -78,14 +80,14 @@ function AstrolabeAssembly({
       {/* Equatorial hairline ring */}
       <mesh rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[1.18, 0.008, 8, 64]} />
-        <meshBasicMaterial color="#f4f0e8" transparent opacity={0.28} />
+        <meshBasicMaterial color={palette.hairline} transparent opacity={0.28} />
       </mesh>
 
       {/* Architectural wireframe icosahedron core */}
       <mesh ref={coreRef}>
         <icosahedronGeometry args={[0.92, 1]} />
         <meshStandardMaterial
-          color="#f4f0e8"
+          color={palette.hairline}
           wireframe
           transparent
           opacity={0.45}
@@ -98,8 +100,8 @@ function AstrolabeAssembly({
       <mesh>
         <octahedronGeometry args={[0.42, 0]} />
         <meshStandardMaterial
-          color="#38e8c6"
-          emissive="#38e8c6"
+          color={palette.accent}
+          emissive={palette.accent}
           emissiveIntensity={0.8}
           metalness={0.3}
           roughness={0.2}
@@ -113,8 +115,10 @@ function AstrolabeAssembly({
 
 export default function HarmonicAstrolabeCanvas({
   reducedMotion,
+  palette,
 }: {
   reducedMotion: boolean;
+  palette: { accent: string; warm: string; hairline: string };
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const pointerRef = useRef({ x: 0, y: 0 });
@@ -155,11 +159,12 @@ export default function HarmonicAstrolabeCanvas({
         gl={{ antialias: true, alpha: true, powerPreference: "low-power" }}
       >
         <ambientLight intensity={0.45} />
-        <pointLight position={[4, 4, 4]} intensity={2.2} color="#38e8c6" />
-        <pointLight position={[-4, -3, 2]} intensity={1.1} color="#e5b567" />
+        <pointLight position={[4, 4, 4]} intensity={2.2} color={palette.accent} />
+        <pointLight position={[-4, -3, 2]} intensity={1.1} color={palette.warm} />
         <AstrolabeAssembly
           pointerRef={pointerRef}
           reducedMotion={reducedMotion}
+          palette={palette}
         />
       </Canvas>
     </div>

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Plus_Jakarta_Sans, Syne } from "next/font/google";
 import { AppProviders } from "@/components/providers/AppProviders";
+import { THEME_BOOTSTRAP_SCRIPT } from "@/lib/theme-context";
 import "./globals.css";
 
 const syne = Syne({
@@ -47,8 +48,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${syne.variable} ${jakarta.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
+      </head>
       <body className="min-h-full bg-canvas text-ink font-sans selection:bg-accent/25 selection:text-ink">
         <a
           href="#main-content"

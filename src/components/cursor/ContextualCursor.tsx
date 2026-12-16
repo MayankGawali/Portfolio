@@ -131,17 +131,17 @@ export function ContextualCursor() {
         dot.style.width = "2px";
         dot.style.height = "18px";
         dot.style.borderRadius = "1px";
-        dot.style.backgroundColor = "#f4f0e8";
+        dot.style.backgroundColor = "var(--text-primary)";
       } else if (meta.mode === "button") {
         dot.style.width = "7px";
         dot.style.height = "7px";
         dot.style.borderRadius = "9999px";
-        dot.style.backgroundColor = "#e5b567";
+        dot.style.backgroundColor = "var(--accent-warm)";
       } else {
         dot.style.width = "6px";
         dot.style.height = "6px";
         dot.style.borderRadius = "9999px";
-        dot.style.backgroundColor = "#38e8c6";
+        dot.style.backgroundColor = "var(--accent)";
       }
 
       const hasPill = Boolean(meta.label) && !isTextMode;
@@ -154,21 +154,21 @@ export function ContextualCursor() {
       }
 
       let ringSize = 30;
-      let borderColor = "rgba(56, 232, 198, 0.5)";
+      let borderColor = "color-mix(in srgb, var(--accent) 50%, transparent)";
       let bgColor = "transparent";
 
       if (meta.mode === "link") {
         ringSize = 42;
-        borderColor = "rgba(56, 232, 198, 0.82)";
-        bgColor = "rgba(56, 232, 198, 0.07)";
+        borderColor = "color-mix(in srgb, var(--accent) 82%, transparent)";
+        bgColor = "color-mix(in srgb, var(--accent) 7%, transparent)";
       } else if (meta.mode === "button") {
         ringSize = 46;
-        borderColor = "rgba(229, 181, 103, 0.78)";
-        bgColor = "rgba(229, 181, 103, 0.09)";
+        borderColor = "color-mix(in srgb, var(--accent-warm) 78%, transparent)";
+        bgColor = "color-mix(in srgb, var(--accent-warm) 9%, transparent)";
       } else if (hasPill) {
         ringSize = 56;
-        borderColor = "rgba(56, 232, 198, 0.74)";
-        bgColor = "rgba(56, 232, 198, 0.08)";
+        borderColor = "color-mix(in srgb, var(--accent) 74%, transparent)";
+        bgColor = "color-mix(in srgb, var(--accent) 8%, transparent)";
       }
 
       if (isPressed) {

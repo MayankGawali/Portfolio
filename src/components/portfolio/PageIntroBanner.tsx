@@ -53,7 +53,7 @@ export function PageIntroBanner({
               initial={{ opacity: 0.9, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-              className="font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl lg:text-6xl leading-[1.02]"
+              className="text-gradient-accent font-display text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl leading-[1.02]"
             >
               {title}
             </motion.h1>

@@ -1,4 +1,4 @@
-﻿// Source: React Bits (https://reactbits.dev) - BlurText-TS-TW (MIT License)
+// Source: React Bits (https://reactbits.dev) - BlurText-TS-TW (MIT License)
 'use client';
 
 import { motion, MotionConfig, type Easing, type MotionStyle, type Transition } from 'motion/react';
@@ -412,7 +412,7 @@ const BlurText = ({
 
   return (
     <MotionConfig reducedMotion="user">
-      <p
+      <span
         ref={ref}
         className={`blur-text flex flex-wrap ${trigger === 'click' ? 'cursor-pointer' : ''} ${className}`}
         style={{ color }}
@@ -431,7 +431,7 @@ const BlurText = ({
             {indices.map(renderPiece)}
           </span>
         ))}
-      </p>
+      </span>
     </MotionConfig>
   );
 };

@@ -241,7 +241,7 @@ export function HomePreviews({
                   cursorMode="project"
                   cursorLabel="VIEW PROJECT"
                 >
-                  <article className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-ink/12 bg-surface/85 transition-colors hover:border-accent/45">
+                  <article className="card-hover group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-ink/12 bg-surface/85">
                     <div>
                       <div className="relative aspect-[16/10] w-full bg-panel overflow-hidden">
                         {project.coverImageUrl ? (
@@ -300,7 +300,7 @@ export function HomePreviews({
       <section className="py-20 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-            <div className="lg:col-span-7 rounded-2xl border border-ink/12 bg-surface/80 p-6 sm:p-8 space-y-6">
+            <div className="card-hover lg:col-span-7 rounded-2xl border border-ink/12 bg-surface/80 p-6 sm:p-8 space-y-6">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.18em] text-accent">
                   <Briefcase className="h-4 w-4" aria-hidden="true" />
@@ -348,7 +348,7 @@ export function HomePreviews({
               )}
             </div>
 
-            <div className="lg:col-span-5 rounded-2xl border border-ink/12 bg-surface/80 p-6 sm:p-8 flex flex-col justify-between space-y-6">
+            <div className="card-hover lg:col-span-5 rounded-2xl border border-ink/12 bg-surface/80 p-6 sm:p-8 flex flex-col justify-between space-y-6">
               <div className="space-y-3">
                 <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.18em] text-warm">
                   <GraduationCap className="h-4 w-4" aria-hidden="true" />

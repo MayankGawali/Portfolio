@@ -17,7 +17,9 @@ export function SectionHeader({
     <div className="mb-12 grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-end border-b border-ink/10 pb-8">
       <div className="lg:col-span-7 space-y-3">
         <div className="inline-flex items-center gap-2 font-mono text-xs tracking-[0.22em] text-accent uppercase">
-          <span>{index}</span>
+          <span className="flex h-5 min-w-5 items-center justify-center rounded border border-accent/40 bg-accent/10 px-1.5 font-semibold">
+            {index}
+          </span>
           <span className="text-subtle">{"//"}</span>
           <DecryptedText
             text={eyebrow}

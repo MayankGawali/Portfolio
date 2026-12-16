@@ -146,7 +146,7 @@ export function ExperienceSection({
                   workAndInternships.map((item) => (
                     <article
                       key={item.id}
-                      className="rounded-2xl border border-ink/12 bg-surface/80 p-6 sm:p-7"
+                      className="card-hover rounded-2xl border border-ink/12 bg-surface/80 p-6 sm:p-7"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
@@ -206,7 +206,7 @@ export function ExperienceSection({
                   education.map((edu) => (
                     <article
                       key={edu.id}
-                      className="rounded-2xl border border-ink/12 bg-surface/80 p-6 sm:p-7"
+                      className="card-hover rounded-2xl border border-ink/12 bg-surface/80 p-6 sm:p-7"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
@@ -262,7 +262,7 @@ export function ExperienceSection({
                   certifications.map((cert) => (
                     <article
                       key={cert.id}
-                      className="rounded-2xl border border-ink/12 bg-surface/80 p-6 flex flex-col justify-between"
+                      className="card-hover rounded-2xl border border-ink/12 bg-surface/80 p-6 flex flex-col justify-between"
                     >
                       <div>
                         <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-warm">

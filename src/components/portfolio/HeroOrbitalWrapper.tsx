@@ -3,16 +3,24 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useReducedMotion } from "motion/react";
+import { useTheme } from "@/lib/theme-context";
 
 const HarmonicAstrolabeCanvas = dynamic(
   () => import("@/components/portfolio/HarmonicAstrolabeCanvas"),
   {
     ssr: false,
-    loading: () => <StaticAstrolabeFallback />,
+    loading: () => <StaticAstrolabeFallback light={false} />,
   }
 );
 
-function StaticAstrolabeFallback() {
+function StaticAstrolabeFallback({ light }: { light: boolean }) {
+  const accent = light ? "rgba(13, 148, 136, 0.5)" : "rgba(56, 232, 198, 0.38)";
+  const warm = light ? "rgba(180, 83, 9, 0.5)" : "rgba(229, 181, 103, 0.42)";
+  const ink = light ? "rgba(20, 22, 27, 0.25)" : "rgba(244, 240, 232, 0.25)";
+  const strong = light ? "rgba(20, 22, 27, 0.5)" : "rgba(244, 240, 232, 0.48)";
+  const solidAccent = light ? "#0d9488" : "#38e8c6";
+  const solidFill = light ? "rgba(13, 148, 136, 0.1)" : "rgba(56, 232, 198, 0.1)";
+
   return (
     <div
       className="relative flex h-full w-full items-center justify-center"
@@ -27,7 +35,7 @@ function StaticAstrolabeFallback() {
           cx="180"
           cy="180"
           r="142"
-          stroke="rgba(56, 232, 198, 0.38)"
+          stroke={accent}
           strokeWidth="1"
           strokeDasharray="6 6"
         />
@@ -37,7 +45,7 @@ function StaticAstrolabeFallback() {
           rx="140"
           ry="56"
           transform="rotate(-24 180 180)"
-          stroke="rgba(229, 181, 103, 0.42)"
+          stroke={warm}
           strokeWidth="1"
         />
         <ellipse
@@ -46,21 +54,21 @@ function StaticAstrolabeFallback() {
           rx="124"
           ry="44"
           transform="rotate(32 180 180)"
-          stroke="rgba(244, 240, 232, 0.25)"
+          stroke={ink}
           strokeWidth="1"
         />
         <polygon
           points="180,96 254,142 254,218 180,264 106,218 106,142"
-          stroke="rgba(244, 240, 232, 0.48)"
+          stroke={strong}
           strokeWidth="1.2"
         />
         <polygon
           points="180,132 220,180 180,228 140,180"
-          stroke="#38e8c6"
+          stroke={solidAccent}
           strokeWidth="1.4"
-          fill="rgba(56, 232, 198, 0.1)"
+          fill={solidFill}
         />
-        <circle cx="180" cy="180" r="4" fill="#38e8c6" />
+        <circle cx="180" cy="180" r="4" fill={solidAccent} />
       </svg>
     </div>
   );
@@ -68,6 +76,8 @@ function StaticAstrolabeFallback() {
 
 export function HeroOrbitalWrapper() {
   const prefersReduced = useReducedMotion();
+  const { theme } = useTheme();
+  const light = theme === "light";
   const [enableWebGL, setEnableWebGL] = useState(false);
 
   useEffect(() => {
@@ -105,9 +115,16 @@ export function HeroOrbitalWrapper() {
       </div>
 
       {enableWebGL ? (
-        <HarmonicAstrolabeCanvas reducedMotion={Boolean(prefersReduced)} />
+        <HarmonicAstrolabeCanvas
+          reducedMotion={Boolean(prefersReduced)}
+          palette={{
+            accent: light ? "#0d9488" : "#38e8c6",
+            warm: light ? "#b45309" : "#e5b567",
+            hairline: light ? "#14161b" : "#f4f0e8",
+          }}
+        />
       ) : (
-        <StaticAstrolabeFallback />
+        <StaticAstrolabeFallback light={light} />
       )}
 
       <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between font-mono text-[10px] tracking-[0.18em] text-subtle pointer-events-none z-10">

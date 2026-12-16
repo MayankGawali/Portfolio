@@ -3,10 +3,15 @@ import { NovaConcierge } from "@/components/ai/NovaConcierge";
 import { Footer } from "@/components/portfolio/Footer";
 import { Navbar } from "@/components/portfolio/Navbar";
 import { PageTransitionShell } from "@/components/portfolio/PageTransitionShell";
+import { ScrollToTop } from "@/components/portfolio/ScrollToTop";
 import { getPublicNavigationData } from "@/lib/portfolio-data";
 
 async function PublicChrome({ children }: { children: ReactNode }) {
-  const { settings, socialLinks } = await getPublicNavigationData();
+  const { settings, socialLinks } =
+    (await getPublicNavigationData().catch(() => null)) ?? {
+      settings: null,
+      socialLinks: [],
+    };
 
   const heroName = settings?.heroName || "Your Name";
   const heroRole = settings?.heroRole || "Full-Stack Developer";
@@ -38,6 +43,7 @@ async function PublicChrome({ children }: { children: ReactNode }) {
         <PageTransitionShell>{children}</PageTransitionShell>
       </main>
       <NovaConcierge developerName={heroName} aiEnabled={aiEnabled} />
+      <ScrollToTop />
       <Footer
         heroName={heroName}
         heroRole={heroRole}
