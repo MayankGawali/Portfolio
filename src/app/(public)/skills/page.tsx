@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { EngineeringSandbox } from "@/components/portfolio/EngineeringSandbox";
 import { ExpertiseSection } from "@/components/portfolio/ExpertiseSection";
 import { PageIntroBanner } from "@/components/portfolio/PageIntroBanner";
 import { getPublicPortfolioData } from "@/lib/portfolio-data";
@@ -29,6 +30,7 @@ async function SkillsPageContent() {
         showProficiency={settings.showProficiency}
         hideHeader
       />
+      <EngineeringSandbox />
     </>
   );
 }

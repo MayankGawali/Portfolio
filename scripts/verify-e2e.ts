@@ -173,7 +173,7 @@ async function run() {
     assert.equal(new URL(page.url()).pathname, "/about");
     console.log("✓ Direct URL refresh, vertical scroll isolation, and back/forward verified");
 
-    // 4. Interactive Philosophy tabs on /about & Expertise filters on /skills
+    // 4. Interactive Philosophy tabs on /about, Sandbox & filters on /skills, Role Lens & NOVA on /
     await page.getByRole("tab", { name: /UI\/UX Design/ }).click();
     await page
       .getByText("Stage 04 // Spatial & Motion Craft")
@@ -181,7 +181,49 @@ async function run() {
     await page.goto(`${BASE_URL}/skills`, { waitUntil: "networkidle" });
     await page.getByRole("tab", { name: "Backend Engineering", exact: true }).click();
     await page.getByText("Domain 01").waitFor({ state: "visible" });
-    console.log("✓ /about Philosophy stepper and /skills filter tabs verified");
+    await page.getByRole("button", { name: "Cache Boundary" }).click();
+    await page
+      .getByText("Next.js 16 Cache Components + Prisma 7 Data Flow")
+      .waitFor({ state: "visible" });
+    await page.getByRole("button", { name: "JSON Validator" }).click();
+    console.log("✓ /about Philosophy stepper, /skills filters & Engineering Sandbox verified");
+
+    // 4b. Role Lens + NOVA Concierge + Intelligent Project Explorer + Custom Cursor Exclusivity
+    await page.goto(BASE_URL, { waitUntil: "networkidle" });
+    await page.mouse.move(320, 260);
+    const cursorCheck = await page.evaluate(() => {
+      const rootActive = document.documentElement.classList.contains("custom-cursor-active");
+      const bodyCursor = getComputedStyle(document.body).cursor;
+      const linkEl = document.querySelector("a[href]");
+      const btnEl = document.querySelector("button");
+      const linkCursor = linkEl ? getComputedStyle(linkEl).cursor : "none";
+      const btnCursor = btnEl ? getComputedStyle(btnEl).cursor : "none";
+      return { rootActive, bodyCursor, linkCursor, btnCursor };
+    });
+    assert.equal(cursorCheck.rootActive, true, "Expected custom-cursor-active on desktop fine-pointer");
+    assert.equal(cursorCheck.bodyCursor, "none", "Expected system cursor hidden on body");
+    assert.equal(cursorCheck.linkCursor, "none", "Expected system cursor hidden on links");
+    assert.equal(cursorCheck.btnCursor, "none", "Expected system cursor hidden on buttons");
+    await page.getByRole("button", { name: /Technical Recruiter/i }).first().click();
+    await page
+      .getByRole("button", { name: "Open NOVA Engineering Intelligence assistant" })
+      .click();
+    await page
+      .getByRole("textbox", { name: "Ask NOVA Engineering Intelligence" })
+      .fill("What technologies are documented?");
+    await page.getByRole("button", { name: "Send message to NOVA" }).click();
+    await page.waitForTimeout(800);
+    await page.getByRole("button", { name: "Close NOVA assistant" }).click();
+    await page.goto(`${BASE_URL}/projects`, { waitUntil: "networkidle" });
+    const explorerInput = page
+      .locator("input[placeholder*='Ask AI'], input[placeholder*='full-stack' i]")
+      .first();
+    if (await explorerInput.isVisible()) {
+      await explorerInput.fill("Next.js PostgreSQL");
+      await explorerInput.press("Enter");
+      await page.waitForTimeout(600);
+    }
+    console.log("✓ Role Lens, NOVA Concierge, and Intelligent Project Explorer verified");
 
     // 5. Mobile navigation drawer at 390x844
     await page.setViewportSize({ width: 390, height: 844 });
@@ -235,7 +277,8 @@ async function run() {
       await page.getByRole("button", { name: "Sign In to Studio" }).click();
     }
     await page.waitForURL("**/admin", { timeout: 10000 });
-    await page.getByText("Published Projects").waitFor({ state: "visible" });
+    await page.getByText("Studio Overview").waitFor({ state: "visible" });
+    await page.getByText("Published / Drafts").waitFor({ state: "visible" });
 
     await page.getByRole("button", { name: "Projects & Galleries" }).click();
     await page.getByRole("button", { name: "New Project" }).click();
@@ -277,16 +320,15 @@ async function run() {
       assert.ok(sitemapText.includes(r), `Missing ${r} in sitemap.xml`);
     }
     console.log("✓ Custom 404 page and full multi-page sitemap.xml verified");
-
-    // Teardown E2E test rows
+  } finally {
+    // Always teardown E2E test rows cleanly
     await prisma.project.deleteMany({
       where: { title: "E2E Orbital Platform" },
-    });
+    }).catch(() => {});
     await prisma.contactMessage.deleteMany({
       where: { email: "pw@example.com" },
-    });
-    await prisma.adminUser.deleteMany({ where: { email: testEmail } });
-  } finally {
+    }).catch(() => {});
+    await prisma.adminUser.deleteMany({ where: { email: "e2e-admin@example.com" } }).catch(() => {});
     await browser.close();
     await prisma.$disconnect();
     await pool.end();

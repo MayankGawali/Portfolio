@@ -13,6 +13,7 @@ import Image from "next/image";
 import Link from "next/link";
 import Magnet from "@/components/react-bits/Magnet";
 import SpotlightCard from "@/components/react-bits/SpotlightCard";
+import { TiltSurface } from "@/components/react-bits/TiltSurface";
 import { RenderIcon } from "@/components/portfolio/IconMapper";
 import type { AboutData } from "@/components/portfolio/AboutSection";
 import type { SkillCategoryData } from "@/components/portfolio/ExpertiseSection";
@@ -87,7 +88,7 @@ export function HomePreviews({
               </div>
             </div>
 
-            <div className="lg:col-span-5">
+            <div className="lg:col-span-5" data-cursor="image" data-cursor-label="EXPLORE">
               <SpotlightCard
                 spotlightColor="#38e8c6"
                 intensity={0.14}
@@ -234,57 +235,61 @@ export function HomePreviews({
           ) : (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
               {featuredProjects.map((project) => (
-                <article
+                <TiltSurface
                   key={project.id}
-                  className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-ink/12 bg-surface/85 transition-colors hover:border-accent/45"
+                  maxTilt={5}
+                  cursorMode="project"
+                  cursorLabel="VIEW PROJECT"
                 >
-                  <div>
-                    <div className="relative aspect-[16/10] w-full bg-panel overflow-hidden">
-                      {project.coverImageUrl ? (
-                        <Image
-                          src={project.coverImageUrl}
-                          alt={project.coverImageAlt || project.title}
-                          fill
-                          sizes="(max-width: 1024px) 100vw, 33vw"
-                          className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-architectural-grid">
-                          <Layers
-                            className="h-7 w-7 text-accent/60"
-                            aria-hidden="true"
+                  <article className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-ink/12 bg-surface/85 transition-colors hover:border-accent/45">
+                    <div>
+                      <div className="relative aspect-[16/10] w-full bg-panel overflow-hidden">
+                        {project.coverImageUrl ? (
+                          <Image
+                            src={project.coverImageUrl}
+                            alt={project.coverImageAlt || project.title}
+                            fill
+                            sizes="(max-width: 1024px) 100vw, 33vw"
+                            className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                           />
-                        </div>
-                      )}
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center bg-architectural-grid">
+                            <Layers
+                              className="h-7 w-7 text-accent/60"
+                              aria-hidden="true"
+                            />
+                          </div>
+                        )}
+                      </div>
+                      <div className="p-6 space-y-3">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">
+                          {project.category}
+                        </span>
+                        <h3 className="font-display text-xl font-bold text-ink">
+                          {project.title}
+                        </h3>
+                        <p className="text-sm text-muted line-clamp-2">
+                          {project.description}
+                        </p>
+                      </div>
                     </div>
-                    <div className="p-6 space-y-3">
-                      <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">
-                        {project.category}
-                      </span>
-                      <h3 className="font-display text-xl font-bold text-ink">
-                        {project.title}
-                      </h3>
-                      <p className="text-sm text-muted line-clamp-2">
-                        {project.description}
-                      </p>
+                    <div className="px-6 pb-6 pt-3 border-t border-ink/8 flex items-center justify-between">
+                      <Link
+                        href={`/projects/${project.slug}`}
+                        className="inline-flex items-center gap-1.5 font-mono text-xs text-accent hover:underline"
+                      >
+                        <span>Case Study</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                      <Link
+                        href="/projects"
+                        className="font-mono text-[11px] text-subtle hover:text-ink"
+                      >
+                        All Projects →
+                      </Link>
                     </div>
-                  </div>
-                  <div className="px-6 pb-6 pt-3 border-t border-ink/8 flex items-center justify-between">
-                    <Link
-                      href={`/projects/${project.slug}`}
-                      className="inline-flex items-center gap-1.5 font-mono text-xs text-accent hover:underline"
-                    >
-                      <span>Case Study</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
-                    <Link
-                      href="/projects"
-                      className="font-mono text-[11px] text-subtle hover:text-ink"
-                    >
-                      All Projects →
-                    </Link>
-                  </div>
-                </article>
+                  </article>
+                </TiltSurface>
               ))}
             </div>
           )}

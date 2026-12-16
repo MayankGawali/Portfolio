@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowUpRight, Code2, Layers } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArchitectureExplorer } from "@/components/portfolio/ArchitectureExplorer";
 import { getPublicProjectBySlug } from "@/lib/portfolio-data";
 
 export async function generateMetadata({
@@ -139,6 +140,14 @@ async function CaseStudyContent({
           )}
         </div>
       </div>
+
+      <ArchitectureExplorer
+        projectSlug={project.slug}
+        projectTitle={project.title}
+        technicalArchitecture={project.technicalArchitecture}
+        techStack={project.techStack}
+        architectureNodes={project.architectureNodes}
+      />
 
       {sections.length > 0 && (
         <section className="grid grid-cols-1 gap-6 md:grid-cols-2">

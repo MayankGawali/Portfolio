@@ -33,6 +33,14 @@ export function getFallbackSettings(settings: RawPortfolioData["settings"]) {
       seoOgImageUrl: null,
       canonicalUrl: null,
       showProficiency: false,
+      announcementText: null,
+      announcementActive: false,
+      aiEnabled: true,
+      aiProvider: "auto",
+      aiModel: null,
+      aiSystemNotes: null,
+      aiDailyBudget: 120,
+      customCursorEnabled: true,
     }
   );
 }
@@ -94,6 +102,9 @@ export function serializeProjects(
     challenges: p.challenges,
     outcomes: p.outcomes,
     caseStudyMarkdown: p.caseStudyMarkdown,
+    architectureNodes: p.architectureNodes,
+    seoTitle: p.seoTitle,
+    seoDescription: p.seoDescription,
     liveUrl: p.liveUrl,
     repoUrl: p.repoUrl,
     isFeatured: p.isFeatured,

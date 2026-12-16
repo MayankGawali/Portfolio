@@ -102,6 +102,17 @@ export function ResumeSection({
                   <Magnet padding={30} magnetStrength={0.25} maxOffset={10}>
                     <a
                       href="/api/resume/download"
+                      onClick={() => {
+                        void fetch("/api/events", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            eventType: "resume_download",
+                            path: "/resume",
+                            target: resume.fileName,
+                          }),
+                        }).catch(() => {});
+                      }}
                       className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-3 font-mono text-xs font-semibold text-canvas uppercase hover:brightness-110"
                     >
                       <Download className="h-4 w-4" aria-hidden="true" />

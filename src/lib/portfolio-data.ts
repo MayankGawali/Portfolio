@@ -25,6 +25,10 @@ export async function getPublicNavigationData() {
       heroRole: true,
       availabilityOpen: true,
       contactEmail: true,
+      announcementText: true,
+      announcementActive: true,
+      customCursorEnabled: true,
+      aiEnabled: true,
     },
   });
 

@@ -51,6 +51,14 @@ export const siteSettingsSchema = z.object({
   seoOgImageUrl: safeOptionalUrl,
   canonicalUrl: safeOptionalUrl,
   showProficiency: z.boolean(),
+  announcementText: z.string().trim().max(260).optional().nullable(),
+  announcementActive: z.boolean().optional(),
+  aiEnabled: z.boolean().optional(),
+  aiProvider: z.enum(["auto", "openai", "gemini", "anthropic", "retrieval"]).optional(),
+  aiModel: z.string().trim().max(100).optional().nullable(),
+  aiSystemNotes: z.string().trim().max(2000).optional().nullable(),
+  aiDailyBudget: z.number().int().min(1).max(10000).optional(),
+  customCursorEnabled: z.boolean().optional(),
 });
 
 export const aboutProfileSchema = z.object({
@@ -115,10 +123,14 @@ export const projectSchema = z.object({
   challenges: z.string().trim().max(4000).optional().nullable(),
   outcomes: z.string().trim().max(4000).optional().nullable(),
   caseStudyMarkdown: z.string().trim().max(15000).optional().nullable(),
+  architectureNodes: z.unknown().optional().nullable(),
+  seoTitle: z.string().trim().max(160).optional().nullable(),
+  seoDescription: z.string().trim().max(320).optional().nullable(),
   liveUrl: safeOptionalUrl,
   repoUrl: safeOptionalUrl,
   isFeatured: z.boolean().default(false),
   isPublished: z.boolean().default(false),
+  scheduledPublishAt: z.string().trim().optional().nullable(),
   sortOrder: z.number().int().min(0).max(999).default(0),
   media: z.array(projectMediaInputSchema).max(20).optional(),
 });
@@ -201,10 +213,52 @@ export const contactSubmissionSchema = z.object({
   name: z.string().trim().min(2, "Please enter your name").max(100),
   email: z.string().trim().email("Please enter a valid email address").max(160),
   subject: z.string().trim().min(3, "Please enter a subject").max(160),
+  category: z
+    .enum(["Engineering Role", "Freelance / Consulting", "Collaboration", "General"])
+    .optional(),
   message: z
     .string()
     .trim()
     .min(12, "Please write at least 12 characters")
     .max(4000),
   website: z.string().max(120).optional(), // Honeypot field
+});
+
+export const aiConciergeRequestSchema = z.object({
+  question: z.string().trim().min(2).max(1200),
+  projectSlug: z.string().trim().max(120).optional(),
+  roleLens: z
+    .enum(["all", "leader", "recruiter", "frontend", "backend", "creative"])
+    .optional(),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(["user", "assistant"]),
+        content: z.string().trim().min(1).max(1200),
+      })
+    )
+    .max(8)
+    .optional(),
+});
+
+export const aiExploreRequestSchema = z.object({
+  query: z.string().trim().min(2).max(600),
+});
+
+export const aiContactAssistSchema = z.object({
+  roughIdea: z.string().trim().min(6).max(2000),
+  senderName: z.string().trim().max(100).optional(),
+});
+
+export const portfolioEventSchema = z.object({
+  eventType: z.enum([
+    "page_view",
+    "project_view",
+    "repo_click",
+    "live_demo_click",
+    "resume_download",
+    "nova_query",
+  ]),
+  path: z.string().trim().min(1).max(200),
+  target: z.string().trim().max(160).optional(),
 });

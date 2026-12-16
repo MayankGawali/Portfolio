@@ -71,6 +71,10 @@ body {
   background-size: 72px 72px;
 }
 
+.bg-studio-noise {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+}
+
 .surface-glass {
   background: rgba(15, 17, 23, 0.74);
   backdrop-filter: blur(18px);
@@ -98,4 +102,11 @@ body {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(56, 232, 198, 0.4);
+}
+
+html.custom-cursor-active,
+html.custom-cursor-active *,
+html.custom-cursor-active *::before,
+html.custom-cursor-active *::after {
+  cursor: none !important;
 }

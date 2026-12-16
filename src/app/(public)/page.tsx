@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { RoleLensBar } from "@/components/ai/RoleLensBar";
 import { HeroSection } from "@/components/portfolio/HeroSection";
 import { HomePreviews } from "@/components/portfolio/HomePreviews";
 import {
@@ -89,6 +90,11 @@ async function HomeContent() {
         availabilityText={settings.availabilityText}
         availabilityOpen={settings.availabilityOpen}
         socialLinks={heroSocials}
+        hasPublishedResume={Boolean(data.resume)}
+      />
+      <RoleLensBar
+        projectCount={projects.length}
+        skillCount={data.skillCategories.reduce((sum, c) => sum + c.skills.length, 0)}
         hasPublishedResume={Boolean(data.resume)}
       />
       <HomePreviews

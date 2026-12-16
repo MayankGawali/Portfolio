@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDown, ArrowUpRight, Download } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Download, Sparkles } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import BlurText from "@/components/react-bits/BlurText";
@@ -8,6 +8,7 @@ import DecryptedText from "@/components/react-bits/DecryptedText";
 import Magnet from "@/components/react-bits/Magnet";
 import ScrollVelocity from "@/components/react-bits/ScrollVelocity";
 import { HeroOrbitalWrapper } from "@/components/portfolio/HeroOrbitalWrapper";
+import { usePortfolioExperience } from "@/lib/experience-context";
 import {
   GitHubIcon,
   LinkedInIcon,
@@ -43,6 +44,7 @@ export function HeroSection({
   socialLinks: HeroSocialLink[];
   hasPublishedResume: boolean;
 }) {
+  const { setNovaOpen } = usePortfolioExperience();
   const githubLink = socialLinks.find((s) =>
     s.platform.toLowerCase().includes("github")
   );
@@ -119,12 +121,23 @@ export function HeroSection({
               <Magnet padding={40} magnetStrength={0.3} maxOffset={12}>
                 <Link
                   href="/projects"
+                  data-cursor="project"
+                  data-cursor-label="EXPLORE WORK"
                   className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-3 font-mono text-xs font-semibold tracking-wider text-canvas uppercase transition-transform hover:brightness-110 active:scale-[0.98]"
                 >
                   <span>View Projects</span>
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </Magnet>
+
+              <button
+                type="button"
+                onClick={() => setNovaOpen(true)}
+                className="inline-flex items-center gap-2 rounded-lg border border-accent/45 bg-accent/10 px-4 py-3 font-mono text-xs font-medium tracking-wider text-accent uppercase transition-colors hover:bg-accent/20"
+              >
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                <span>Ask NOVA</span>
+              </button>
 
               {hasPublishedResume && (
                 <Magnet padding={35} magnetStrength={0.25} maxOffset={10}>

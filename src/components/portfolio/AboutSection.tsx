@@ -56,7 +56,11 @@ export function AboutSection({
             transition={{ duration: 0.5 }}
             className="lg:col-span-5 lg:sticky lg:top-24"
           >
-            <div className="relative rounded-2xl border border-ink/12 bg-surface p-4">
+            <div
+              data-cursor="image"
+              data-cursor-label="EXPLORE"
+              className="relative rounded-2xl border border-ink/12 bg-surface p-4"
+            >
               <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-panel border border-ink/8">
                 {about.portraitUrl ? (
                   <Image

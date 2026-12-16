@@ -7,6 +7,7 @@ import {
   Mail,
   MessageCircle,
   Send,
+  Sparkles,
 } from "lucide-react";
 import Magnet from "@/components/react-bits/Magnet";
 import { RenderIcon } from "@/components/portfolio/IconMapper";
@@ -27,13 +28,77 @@ export function ContactSection({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [subject, setSubject] = useState("");
+  const [category, setCategory] = useState<
+    "Engineering Role" | "Freelance / Consulting" | "Collaboration" | "General"
+  >("General");
   const [message, setMessage] = useState("");
   const [website, setWebsite] = useState(""); // Honeypot
   const [submitting, setSubmitting] = useState(false);
+  const [roughNotes, setRoughNotes] = useState("");
+  const [assisting, setAssisting] = useState(false);
+  const [assistHints, setAssistHints] = useState<{
+    missingDetails: string[];
+    relevantProjects: Array<{ slug: string; title: string }>;
+    mode: string;
+  } | null>(null);
   const [feedback, setFeedback] = useState<{
     type: "success" | "partial" | "error";
     text: string;
   } | null>(null);
+
+  async function handleAiStructure() {
+    if (roughNotes.trim().length < 6 || assisting) return;
+    setAssisting(true);
+    setFeedback(null);
+    try {
+      const res = await fetch("/api/ai/contact-assist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          roughIdea: roughNotes,
+          senderName: name || undefined,
+        }),
+      });
+      const json = (await res.json()) as {
+        ok: boolean;
+        error?: string;
+        data?: {
+          category:
+            | "Engineering Role"
+            | "Freelance / Consulting"
+            | "Collaboration"
+            | "General";
+          suggestedSubject: string;
+          structuredMessage: string;
+          missingDetails: string[];
+          relevantProjects: Array<{ slug: string; title: string }>;
+          mode: string;
+        };
+      };
+      if (!res.ok || !json.ok || !json.data) {
+        setFeedback({
+          type: "error",
+          text: json.error || "Could not structure inquiry right now.",
+        });
+        return;
+      }
+      setCategory(json.data.category);
+      if (!subject.trim()) setSubject(json.data.suggestedSubject);
+      setMessage(json.data.structuredMessage);
+      setAssistHints({
+        missingDetails: json.data.missingDetails,
+        relevantProjects: json.data.relevantProjects,
+        mode: json.data.mode,
+      });
+    } catch {
+      setFeedback({
+        type: "error",
+        text: "Network error reaching AI contact composer.",
+      });
+    } finally {
+      setAssisting(false);
+    }
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -64,7 +129,7 @@ export function ContactSection({
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, subject, message, website }),
+        body: JSON.stringify({ name, email, subject, category, message, website }),
       });
       const json = (await res.json()) as {
         ok: boolean;
@@ -193,7 +258,57 @@ export function ContactSection({
           </div>
 
           {/* Real Validated Contact Form */}
-          <div className="lg:col-span-7">
+          <div className="lg:col-span-7 space-y-5">
+            {/* AI Inquiry Structuring Companion */}
+            <div className="rounded-2xl border border-accent/25 bg-surface/85 p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-accent">
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  AI Inquiry Structuring Assistant
+                </span>
+                <span className="font-mono text-[10px] text-subtle">
+                  Drafts stay editable — nothing submits without you
+                </span>
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <input
+                  type="text"
+                  value={roughNotes}
+                  onChange={(e) => setRoughNotes(e.target.value)}
+                  placeholder="Jot rough notes (e.g. hiring full-stack engineer for Q1 fintech build)..."
+                  aria-label="Rough notes for AI inquiry structuring"
+                  className="flex-1 rounded-xl border border-ink/15 bg-canvas px-3.5 py-2.5 text-xs text-ink placeholder:text-subtle focus:border-accent focus:outline-none"
+                />
+                <button
+                  type="button"
+                  disabled={assisting || roughNotes.trim().length < 6}
+                  onClick={() => void handleAiStructure()}
+                  className="rounded-xl border border-accent/45 bg-accent/12 px-4 py-2 font-mono text-[11px] font-semibold text-accent hover:bg-accent/20 disabled:opacity-40"
+                >
+                  {assisting ? "Structuring..." : "Draft Structured Inquiry"}
+                </button>
+              </div>
+              {assistHints && (
+                <div className="rounded-xl border border-ink/10 bg-canvas/80 p-3 text-xs space-y-1.5">
+                  <p className="font-mono text-[10px] text-warm uppercase">
+                    Suggested Category: {category}
+                  </p>
+                  {assistHints.missingDetails.length > 0 && (
+                    <p className="text-muted">
+                      Optional details to clarify:{" "}
+                      {assistHints.missingDetails.join(" · ")}
+                    </p>
+                  )}
+                  {assistHints.relevantProjects.length > 0 && (
+                    <p className="text-muted">
+                      Related published work:{" "}
+                      {assistHints.relevantProjects.map((p) => p.title).join(", ")}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+
             <form
               onSubmit={handleSubmit}
               noValidate
@@ -239,23 +354,55 @@ export function ContactSection({
                 </div>
               </div>
 
-              <div>
-                <label
-                  htmlFor="contact-subject"
-                  className="block font-mono text-xs uppercase tracking-[0.14em] text-muted mb-2"
-                >
-                  Subject
-                </label>
-                <input
-                  id="contact-subject"
-                  name="subject"
-                  type="text"
-                  required
-                  value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                  placeholder="Full-Stack Architecture / Engineering Role"
-                  className="w-full rounded-xl border border-ink/15 bg-canvas px-4 py-3 text-sm text-ink placeholder:text-subtle focus:border-accent focus:outline-none"
-                />
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="contact-subject"
+                    className="block font-mono text-xs uppercase tracking-[0.14em] text-muted mb-2"
+                  >
+                    Subject
+                  </label>
+                  <input
+                    id="contact-subject"
+                    name="subject"
+                    type="text"
+                    required
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value)}
+                    placeholder="Full-Stack Architecture / Engineering Role"
+                    className="w-full rounded-xl border border-ink/15 bg-canvas px-4 py-3 text-sm text-ink placeholder:text-subtle focus:border-accent focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="contact-category"
+                    className="block font-mono text-xs uppercase tracking-[0.14em] text-muted mb-2"
+                  >
+                    Enquiry Type
+                  </label>
+                  <select
+                    id="contact-category"
+                    value={category}
+                    onChange={(e) =>
+                      setCategory(
+                        e.target.value as
+                          | "Engineering Role"
+                          | "Freelance / Consulting"
+                          | "Collaboration"
+                          | "General"
+                      )
+                    }
+                    className="w-full rounded-xl border border-ink/15 bg-canvas px-4 py-3 text-sm text-ink focus:border-accent focus:outline-none"
+                  >
+                    <option value="General">General</option>
+                    <option value="Engineering Role">Engineering Role</option>
+                    <option value="Freelance / Consulting">
+                      Freelance / Consulting
+                    </option>
+                    <option value="Collaboration">Collaboration</option>
+                  </select>
+                </div>
               </div>
 
               <div>

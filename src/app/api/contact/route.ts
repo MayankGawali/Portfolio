@@ -52,6 +52,7 @@ export async function POST(request: NextRequest) {
         name: parsed.name,
         email: parsed.email,
         subject: parsed.subject,
+        category: parsed.category ?? "General",
         message: parsed.message,
         status: "UNREAD",
         emailDelivered: emailResult.delivered,

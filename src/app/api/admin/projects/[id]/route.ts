@@ -52,7 +52,12 @@ export async function PATCH(
         where: { id },
         data: {
           ...(typeof body.isPublished === "boolean"
-            ? { isPublished: body.isPublished }
+            ? {
+                isPublished: body.isPublished,
+                ...(body.isPublished && !existing.publishedAt
+                  ? { publishedAt: new Date() }
+                  : {}),
+              }
             : {}),
           ...(typeof body.isFeatured === "boolean"
             ? { isFeatured: body.isFeatured }
@@ -88,6 +93,27 @@ export async function PATCH(
     }
 
     const updated = await prisma.$transaction(async (tx) => {
+      await tx.projectRevision.create({
+        data: {
+          projectId: id,
+          title: existing.title,
+          summary: `Snapshot prior to edit (${new Date().toISOString()})`,
+          snapshotJson: {
+            title: existing.title,
+            subtitle: existing.subtitle,
+            description: existing.description,
+            category: existing.category,
+            techStack: existing.techStack,
+            problemStatement: existing.problemStatement,
+            solution: existing.solution,
+            technicalArchitecture: existing.technicalArchitecture,
+            engineeringDecisions: existing.engineeringDecisions,
+            challenges: existing.challenges,
+            outcomes: existing.outcomes,
+            caseStudyMarkdown: existing.caseStudyMarkdown,
+          },
+        },
+      });
       if (parsed.media) {
         await tx.projectMedia.deleteMany({ where: { projectId: id } });
       }
@@ -110,6 +136,22 @@ export async function PATCH(
           challenges: parsed.challenges || null,
           outcomes: parsed.outcomes || null,
           caseStudyMarkdown: parsed.caseStudyMarkdown || null,
+          ...(parsed.architectureNodes !== undefined
+            ? {
+                architectureNodes:
+                  parsed.architectureNodes === null
+                    ? undefined
+                    : (parsed.architectureNodes as object),
+              }
+            : {}),
+          seoTitle: parsed.seoTitle || null,
+          seoDescription: parsed.seoDescription || null,
+          scheduledPublishAt: parsed.scheduledPublishAt
+            ? new Date(parsed.scheduledPublishAt)
+            : null,
+          ...(parsed.isPublished && !existing.publishedAt
+            ? { publishedAt: new Date() }
+            : {}),
           liveUrl: parsed.liveUrl || null,
           repoUrl: parsed.repoUrl || null,
           isFeatured: parsed.isFeatured,

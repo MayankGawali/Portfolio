@@ -28,6 +28,9 @@ type MessageRecord = {
   name: string;
   email: string;
   subject: string;
+  category: string;
+  priority: "LOW" | "NORMAL" | "HIGH";
+  adminNotes: string | null;
   message: string;
   status: "UNREAD" | "READ" | "REPLIED" | "ARCHIVED";
   emailDelivered: boolean;
@@ -301,6 +304,8 @@ export function AdminInboxPanel({
 }) {
   const [messages, setMessages] = useState<MessageRecord[]>([]);
   const [deleteTarget, setDeleteTarget] = useState<MessageRecord | null>(null);
+  const [filterText, setFilterText] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("ALL");
 
   async function load() {
     const res = await fetch("/api/admin/messages");
@@ -323,13 +328,21 @@ export function AdminInboxPanel({
     };
   }, []);
 
-  async function updateStatus(id: string, status: MessageRecord["status"]) {
+  async function patchMessage(
+    id: string,
+    patch: {
+      status?: MessageRecord["status"];
+      priority?: MessageRecord["priority"];
+      adminNotes?: string | null;
+    },
+    successLabel: string
+  ) {
     await fetch("/api/admin/messages", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, status }),
+      body: JSON.stringify({ id, ...patch }),
     });
-    onNotify({ type: "success", message: `Marked as ${status}.` });
+    onNotify({ type: "success", message: successLabel });
     await load();
     onMutated();
   }
@@ -345,25 +358,60 @@ export function AdminInboxPanel({
     onMutated();
   }
 
+  const visibleMessages = messages.filter((m) => {
+    const matchesCat =
+      categoryFilter === "ALL" || (m.category || "General") === categoryFilter;
+    const q = filterText.trim().toLowerCase();
+    const matchesQuery =
+      !q ||
+      m.name.toLowerCase().includes(q) ||
+      m.email.toLowerCase().includes(q) ||
+      m.subject.toLowerCase().includes(q) ||
+      m.message.toLowerCase().includes(q);
+    return matchesCat && matchesQuery;
+  });
+
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="font-display text-2xl font-bold text-ink">
-          Contact Inbox ({messages.length})
-        </h2>
-        <p className="text-xs text-muted">
-          All inquiries submitted via the public contact console, along with
-          real Resend email forwarding status.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="font-display text-2xl font-bold text-ink">
+            Contact CRM Inbox ({visibleMessages.length} / {messages.length})
+          </h2>
+          <p className="text-xs text-muted">
+            Categorize inquiries, assign priority, track follow-up notes, and
+            monitor Resend email forwarding status.
+          </p>
+        </div>
       </div>
 
-      {messages.length === 0 ? (
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <input
+          className={`${inputCls} sm:col-span-2`}
+          placeholder="Search inquiries by sender, subject, or content..."
+          value={filterText}
+          onChange={(e) => setFilterText(e.target.value)}
+        />
+        <select
+          className={inputCls}
+          value={categoryFilter}
+          onChange={(e) => setCategoryFilter(e.target.value)}
+        >
+          <option value="ALL">All Categories</option>
+          <option value="Engineering Role">Engineering Role</option>
+          <option value="Freelance / Consulting">Freelance / Consulting</option>
+          <option value="Collaboration">Collaboration</option>
+          <option value="General">General</option>
+        </select>
+      </div>
+
+      {visibleMessages.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-ink/15 bg-surface/50 p-10 text-center font-mono text-xs text-subtle">
-          No messages received yet.
+          No messages match this filter.
         </div>
       ) : (
         <div className="space-y-4">
-          {messages.map((m) => (
+          {visibleMessages.map((m) => (
             <article
               key={m.id}
               className="rounded-2xl border border-ink/12 bg-surface p-5 sm:p-6 space-y-3"
@@ -376,6 +424,9 @@ export function AdminInboxPanel({
                     </span>
                     <span className="rounded bg-accent/15 px-2 py-0.5 font-mono text-[10px] text-accent">
                       {m.status}
+                    </span>
+                    <span className="rounded border border-ink/15 bg-canvas px-2 py-0.5 font-mono text-[10px] text-muted">
+                      {m.category || "General"}
                     </span>
                     <span
                       className={`inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono text-[10px] ${
@@ -405,13 +456,30 @@ export function AdminInboxPanel({
 
                 <div className="flex items-center gap-2">
                   <select
+                    aria-label="Message priority"
+                    className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink"
+                    value={m.priority || "NORMAL"}
+                    onChange={(e) =>
+                      void patchMessage(
+                        m.id,
+                        { priority: e.target.value as MessageRecord["priority"] },
+                        `Priority set to ${e.target.value}.`
+                      )
+                    }
+                  >
+                    <option value="LOW">LOW</option>
+                    <option value="NORMAL">NORMAL</option>
+                    <option value="HIGH">HIGH</option>
+                  </select>
+                  <select
                     aria-label="Message status"
                     className="rounded-lg border border-ink/15 bg-canvas px-2.5 py-1.5 font-mono text-xs text-ink"
                     value={m.status}
                     onChange={(e) =>
-                      void updateStatus(
+                      void patchMessage(
                         m.id,
-                        e.target.value as MessageRecord["status"]
+                        { status: e.target.value as MessageRecord["status"] },
+                        `Marked as ${e.target.value}.`
                       )
                     }
                   >
@@ -440,6 +508,23 @@ export function AdminInboxPanel({
                   Email forward note: {m.emailError}
                 </p>
               )}
+
+              <div className="pt-2 border-t border-ink/8">
+                <input
+                  className={inputCls}
+                  defaultValue={m.adminNotes || ""}
+                  placeholder="Private follow-up CRM notes (saved on blur)..."
+                  onBlur={(e) => {
+                    if (e.target.value !== (m.adminNotes || "")) {
+                      void patchMessage(
+                        m.id,
+                        { adminNotes: e.target.value },
+                        "Admin notes saved."
+                      );
+                    }
+                  }}
+                />
+              </div>
             </article>
           ))}
         </div>

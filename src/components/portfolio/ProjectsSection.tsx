@@ -33,6 +33,9 @@ export type ProjectItem = {
   challenges: string | null;
   outcomes: string | null;
   caseStudyMarkdown: string | null;
+  architectureNodes?: unknown;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
   liveUrl: string | null;
   repoUrl: string | null;
   isFeatured: boolean;
@@ -159,6 +162,8 @@ export function ProjectsSection({
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: "some" }}
                 transition={{ duration: 0.45 }}
+                data-cursor="project"
+                data-cursor-label="VIEW PROJECT"
                 className="group relative overflow-hidden rounded-3xl border border-ink/15 bg-surface/90 p-5 sm:p-8 lg:p-10"
               >
                 <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">

@@ -68,6 +68,10 @@ const githubCache =
 
 const CACHE_TTL_MS = 1000 * 60 * 15; // 15 minutes
 
+export function invalidateGitHubCache(): void {
+  githubCache.clear();
+}
+
 function contributionLevel(
   count: number
 ): 0 | 1 | 2 | 3 | 4 {

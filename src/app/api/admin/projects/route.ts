@@ -64,6 +64,16 @@ export async function POST(request: NextRequest) {
         challenges: parsed.challenges || null,
         outcomes: parsed.outcomes || null,
         caseStudyMarkdown: parsed.caseStudyMarkdown || null,
+        architectureNodes:
+          parsed.architectureNodes && typeof parsed.architectureNodes === "object"
+            ? (parsed.architectureNodes as object)
+            : undefined,
+        seoTitle: parsed.seoTitle || null,
+        seoDescription: parsed.seoDescription || null,
+        scheduledPublishAt: parsed.scheduledPublishAt
+          ? new Date(parsed.scheduledPublishAt)
+          : null,
+        publishedAt: parsed.isPublished ? new Date() : null,
         liveUrl: parsed.liveUrl || null,
         repoUrl: parsed.repoUrl || null,
         isFeatured: parsed.isFeatured,

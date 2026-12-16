@@ -1,10 +1,11 @@
 'use client';
 
 import { motion, useScroll, useSpring } from "motion/react";
-import { Lock, Menu, X } from "lucide-react";
+import { Lock, Menu, MousePointer2, Search, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { usePortfolioExperience } from "@/lib/experience-context";
 import { cn } from "@/lib/utils";
 
 export const PRIMARY_NAV_ITEMS = [
@@ -26,11 +27,17 @@ function isRouteActive(pathname: string, href: string): boolean {
 export function Navbar({
   brandName,
   availabilityOpen,
+  announcementText,
+  announcementActive,
 }: {
   brandName: string;
   availabilityOpen: boolean;
+  announcementText?: string | null;
+  announcementActive?: boolean;
 }) {
   const pathname = usePathname();
+  const { cursorEnabled, toggleCursor, setCommandOpen } =
+    usePortfolioExperience();
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
     stiffness: 180,
@@ -40,6 +47,14 @@ export function Navbar({
 
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    void fetch("/api/events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ eventType: "page_view", path: pathname }),
+    }).catch(() => {});
+  }, [pathname]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -130,6 +145,34 @@ export function Navbar({
         </nav>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setCommandOpen(true)}
+            aria-label="Open smart search and navigation palette"
+            title="Smart Search (Ctrl+K)"
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-ink/12 bg-surface/80 px-2.5 py-1.5 font-mono text-[11px] text-muted transition-colors hover:border-accent/40 hover:text-ink"
+          >
+            <Search className="h-3 w-3 text-accent" aria-hidden="true" />
+            <span className="hidden xl:inline">Search</span>
+            <kbd className="rounded border border-ink/15 px-1 text-[9px] text-subtle">
+              Ctrl K
+            </kbd>
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleCursor}
+            aria-pressed={cursorEnabled}
+            aria-label={cursorEnabled ? "Disable custom cursor effects" : "Enable custom cursor effects"}
+            title={cursorEnabled ? "Cursor FX On" : "Cursor FX Off"}
+            className="hidden md:inline-flex h-8 w-8 items-center justify-center rounded-md border border-ink/12 bg-surface/80 text-muted transition-colors hover:border-accent/40 hover:text-accent"
+          >
+            <MousePointer2
+              className={cn("h-3.5 w-3.5", cursorEnabled ? "text-accent" : "text-subtle")}
+              aria-hidden="true"
+            />
+          </button>
+
           <Link
             href="/admin"
             className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-ink/12 bg-surface/80 px-3 py-1.5 font-mono text-[11px] text-muted transition-colors hover:border-accent/40 hover:text-ink"
@@ -162,6 +205,12 @@ export function Navbar({
         className="h-[2px] w-full origin-left bg-gradient-to-r from-accent via-accent/70 to-warm"
         aria-hidden="true"
       />
+
+      {announcementActive && announcementText && (
+        <div className="border-b border-accent/25 bg-accent/10 px-4 py-1.5 text-center font-mono text-[11px] text-accent">
+          {announcementText}
+        </div>
+      )}
 
       {/* Mobile Navigation Drawer */}
       {mobileOpen && (

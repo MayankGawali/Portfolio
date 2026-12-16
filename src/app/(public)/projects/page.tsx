@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { ProjectExplorerBar } from "@/components/ai/ProjectExplorerBar";
 import { GitHubSection } from "@/components/portfolio/GitHubSection";
 import { PageIntroBanner } from "@/components/portfolio/PageIntroBanner";
 import { ProjectsSection } from "@/components/portfolio/ProjectsSection";
@@ -15,8 +16,15 @@ export const metadata: Metadata = {
     "Featured software engineering projects, system architectures, interactive case studies, and live GitHub repositories.",
 };
 
-async function ProjectsPageContent() {
-  const data = await getPublicPortfolioData();
+async function ProjectsPageContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ explore?: string }>;
+}) {
+  const [data, resolvedSearch] = await Promise.all([
+    getPublicPortfolioData(),
+    searchParams,
+  ]);
   const settings = getFallbackSettings(data.settings);
   const projects = serializeProjects(data.projects);
 
@@ -29,13 +37,18 @@ async function ProjectsPageContent() {
         description="Production builds, technical architectures, expandable case studies, and live GitHub source telemetry."
         breadcrumbLabel="Projects"
       />
+      <ProjectExplorerBar initialQuery={resolvedSearch?.explore} />
       <ProjectsSection projects={projects} hideHeader />
       <GitHubSection configuredUsername={settings.githubUsername} />
     </>
   );
 }
 
-export default function ProjectsPage() {
+export default function ProjectsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ explore?: string }>;
+}) {
   return (
     <Suspense
       fallback={
@@ -44,7 +57,7 @@ export default function ProjectsPage() {
         </div>
       }
     >
-      <ProjectsPageContent />
+      <ProjectsPageContent searchParams={searchParams} />
     </Suspense>
   );
 }

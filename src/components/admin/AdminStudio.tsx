@@ -4,12 +4,16 @@ import { useEffect, useState, type FormEvent } from "react";
 import {
   Activity,
   Award,
+  Bot,
   ExternalLink,
   FileText,
   FolderGit2,
+  GitBranch,
+  Image as ImageIcon,
   Inbox,
   LayoutDashboard,
   LogOut,
+  Search,
   Settings,
   Sparkles,
   User,
@@ -17,6 +21,11 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import {
+  AdminAiAndAuditorPanel,
+  AdminGitHubStudioPanel,
+  AdminMediaLibraryPanel,
+} from "@/components/admin/AdminControlPanels";
 import {
   AdminCredentialsPanel,
   AdminSkillsPanel,
@@ -40,6 +49,7 @@ type OverviewResponse = {
   stats: {
     projectsTotal: number;
     projectsPublished: number;
+    projectsDraft: number;
     skillsTotal: number;
     experiencesTotal: number;
     educationTotal: number;
@@ -47,6 +57,22 @@ type OverviewResponse = {
     unreadMessages: number;
     totalMessages: number;
     hasPublishedResume: boolean;
+    mediaAssetsCount: number;
+    storageBytes: number;
+    githubUsername: string | null;
+    announcementActive: boolean;
+    customCursorEnabled: boolean;
+  };
+  aiStatus?: {
+    enabled: boolean;
+    provider: string;
+    model: string | null;
+    dailyBudget: number;
+    usedToday: number;
+  };
+  analytics?: {
+    events: Array<{ eventType: string; count: number }>;
+    topPaths: Array<{ path: string; views: number }>;
   };
   recentLogs: Array<{
     id: string;
@@ -75,6 +101,9 @@ type SettingsState = {
   seoOgImageUrl: string;
   canonicalUrl: string;
   showProficiency: boolean;
+  announcementText: string;
+  announcementActive: boolean;
+  customCursorEnabled: boolean;
 };
 
 type AboutState = {
@@ -93,11 +122,14 @@ type AboutState = {
 
 const NAV_TABS = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
+  { id: "ai-copilot", label: "AI & Quality Auditor", icon: Bot },
   { id: "settings", label: "Hero, Identity & SEO", icon: Settings },
   { id: "about", label: "About & Portrait", icon: User },
   { id: "skills", label: "Technical Skills", icon: Sparkles },
   { id: "projects", label: "Projects & Galleries", icon: FolderGit2 },
+  { id: "media", label: "Media Library", icon: ImageIcon },
   { id: "credentials", label: "Experience & Social", icon: Award },
+  { id: "github", label: "GitHub Studio", icon: GitBranch },
   { id: "resume", label: "Resume PDF", icon: FileText },
   { id: "inbox", label: "Contact Inbox", icon: Inbox },
 ] as const;
@@ -113,8 +145,23 @@ export function AdminStudio({
 }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [commandFilter, setCommandFilter] = useState("");
   const [toast, setToast] = useState<AdminToast | null>(null);
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCommandOpen((prev) => !prev);
+      } else if (e.key === "Escape" && commandOpen) {
+        setCommandOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [commandOpen]);
 
   const [settings, setSettings] = useState<SettingsState>({
     siteTitle: "",
@@ -134,6 +181,9 @@ export function AdminStudio({
     seoOgImageUrl: "",
     canonicalUrl: "",
     showProficiency: false,
+    announcementText: "",
+    announcementActive: false,
+    customCursorEnabled: true,
   });
 
   const [about, setAbout] = useState<AboutState>({
@@ -191,6 +241,9 @@ export function AdminStudio({
           seoOgImageUrl: s.seoOgImageUrl || "",
           canonicalUrl: s.canonicalUrl || "",
           showProficiency: Boolean(s.showProficiency),
+          announcementText: s.announcementText || "",
+          announcementActive: Boolean(s.announcementActive),
+          customCursorEnabled: s.customCursorEnabled !== false,
         });
       }
       if (abRes.ok && abRes.data) {
@@ -312,6 +365,18 @@ export function AdminStudio({
           </div>
 
           <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setCommandOpen(true)}
+              className="hidden sm:inline-flex items-center gap-2 rounded-lg border border-ink/15 bg-surface px-3 py-2 font-mono text-xs text-muted hover:border-accent/50 hover:text-ink"
+              title="Command Palette (Ctrl+K)"
+            >
+              <Search className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+              <span>Command</span>
+              <kbd className="rounded border border-ink/15 px-1 text-[10px]">
+                Ctrl K
+              </kbd>
+            </button>
             <Link
               href="/"
               target="_blank"
@@ -386,27 +451,99 @@ export function AdminStudio({
               </div>
 
               {overview && (
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                  <StatCard
-                    label="Published Projects"
-                    value={`${overview.stats.projectsPublished} / ${overview.stats.projectsTotal}`}
-                  />
-                  <StatCard
-                    label="Technical Skills"
-                    value={String(overview.stats.skillsTotal)}
-                  />
-                  <StatCard
-                    label="Unread Inquiries"
-                    value={String(overview.stats.unreadMessages)}
-                    accent={overview.stats.unreadMessages > 0}
-                  />
-                  <StatCard
-                    label="Resume Status"
-                    value={
-                      overview.stats.hasPublishedResume ? "Published" : "Pending"
-                    }
-                  />
-                </div>
+                <>
+                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                    <StatCard
+                      label="Published / Drafts"
+                      value={`${overview.stats.projectsPublished} / ${overview.stats.projectsDraft}`}
+                    />
+                    <StatCard
+                      label="Technical Skills"
+                      value={String(overview.stats.skillsTotal)}
+                    />
+                    <StatCard
+                      label="Unread Inquiries"
+                      value={String(overview.stats.unreadMessages)}
+                      accent={overview.stats.unreadMessages > 0}
+                    />
+                    <StatCard
+                      label="Resume Status"
+                      value={
+                        overview.stats.hasPublishedResume ? "Published" : "Pending"
+                      }
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div className="rounded-2xl border border-ink/12 bg-surface p-5 space-y-1">
+                      <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">
+                        AI Service Status
+                      </p>
+                      <p className="font-display text-lg font-bold text-accent uppercase">
+                        {overview.aiStatus?.provider || "retrieval"}
+                      </p>
+                      <p className="font-mono text-[11px] text-muted">
+                        24h Quota: {overview.aiStatus?.usedToday ?? 0} /{" "}
+                        {overview.aiStatus?.dailyBudget ?? 120}
+                      </p>
+                    </div>
+                    <div className="rounded-2xl border border-ink/12 bg-surface p-5 space-y-1">
+                      <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">
+                        Media &amp; Storage
+                      </p>
+                      <p className="font-display text-lg font-bold text-ink">
+                        {overview.stats.mediaAssetsCount} assets
+                      </p>
+                      <p className="font-mono text-[11px] text-muted">
+                        {(overview.stats.storageBytes / (1024 * 1024)).toFixed(2)} MB stored
+                      </p>
+                    </div>
+                    <div className="rounded-2xl border border-ink/12 bg-surface p-5 space-y-1">
+                      <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">
+                        GitHub Sync Target
+                      </p>
+                      <p className="font-display text-lg font-bold text-ink">
+                        {overview.stats.githubUsername || "Not Configured"}
+                      </p>
+                      <p className="font-mono text-[11px] text-muted">
+                        Cursor FX: {overview.stats.customCursorEnabled ? "Enabled" : "Disabled"}
+                      </p>
+                    </div>
+                  </div>
+
+                  {overview.analytics &&
+                    (overview.analytics.events.length > 0 ||
+                      overview.analytics.topPaths.length > 0) && (
+                      <div className="rounded-2xl border border-ink/12 bg-surface p-6 space-y-4">
+                        <p className="font-mono text-xs uppercase tracking-[0.18em] text-accent">
+                          First-Party Visitor Telemetry (30d)
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {overview.analytics.events.map((ev) => (
+                            <span
+                              key={ev.eventType}
+                              className="rounded-lg border border-ink/12 bg-canvas px-3 py-1.5 font-mono text-xs text-ink"
+                            >
+                              {ev.eventType}:{" "}
+                              <strong className="text-accent">{ev.count}</strong>
+                            </span>
+                          ))}
+                        </div>
+                        {overview.analytics.topPaths.length > 0 && (
+                          <div className="flex flex-wrap gap-2 pt-1">
+                            {overview.analytics.topPaths.map((p) => (
+                              <span
+                                key={p.path}
+                                className="rounded-md bg-panel px-2.5 py-1 font-mono text-[11px] text-muted"
+                              >
+                                {p.path} ({p.views})
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                </>
               )}
 
               <div className="rounded-2xl border border-ink/12 bg-surface p-6 space-y-4">
@@ -662,6 +799,47 @@ export function AdminStudio({
                   />
                   Show configured skill proficiency bars (if set)
                 </label>
+                <label className="inline-flex items-center gap-2 text-xs text-ink">
+                  <input
+                    type="checkbox"
+                    checked={settings.customCursorEnabled}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        customCursorEnabled: e.target.checked,
+                      })
+                    }
+                  />
+                  Enable contextual interactive cursor globally
+                </label>
+                <label className="inline-flex items-center gap-2 text-xs text-ink">
+                  <input
+                    type="checkbox"
+                    checked={settings.announcementActive}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        announcementActive: e.target.checked,
+                      })
+                    }
+                  />
+                  Display top site announcement bar
+                </label>
+              </div>
+
+              <div>
+                <label className={labelCls}>Announcement Banner Text</label>
+                <input
+                  className={inputCls}
+                  value={settings.announcementText}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      announcementText: e.target.value,
+                    })
+                  }
+                  placeholder="Optional notice banner shown below the navbar..."
+                />
               </div>
 
               <div className="flex justify-end border-t border-ink/10 pt-4">
@@ -902,6 +1080,28 @@ export function AdminStudio({
             />
           )}
 
+          {activeTab === "ai-copilot" && (
+            <AdminAiAndAuditorPanel
+              onNotify={setToast}
+              onJumpToTab={(tab) => {
+                if (NAV_TABS.some((t) => t.id === tab)) {
+                  setActiveTab(tab as TabId);
+                }
+              }}
+            />
+          )}
+
+          {activeTab === "media" && (
+            <AdminMediaLibraryPanel
+              onNotify={setToast}
+              onMutated={() => void refreshOverview()}
+            />
+          )}
+
+          {activeTab === "github" && (
+            <AdminGitHubStudioPanel onNotify={setToast} />
+          )}
+
           {activeTab === "inbox" && (
             <AdminInboxPanel
               onNotify={setToast}
@@ -910,6 +1110,59 @@ export function AdminStudio({
           )}
         </main>
       </div>
+
+      {commandOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Admin Studio Command Palette"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-canvas/75 backdrop-blur-sm p-4 pt-20"
+          onClick={() => setCommandOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg overflow-hidden rounded-2xl border border-ink/15 bg-surface shadow-2xl"
+          >
+            <div className="flex items-center gap-3 border-b border-ink/10 px-4 py-3">
+              <Search className="h-4 w-4 text-accent" aria-hidden="true" />
+              <input
+                autoFocus
+                className="flex-1 bg-transparent text-sm text-ink placeholder:text-subtle focus:outline-none"
+                placeholder="Jump to any Admin module..."
+                value={commandFilter}
+                onChange={(e) => setCommandFilter(e.target.value)}
+              />
+              <kbd className="rounded border border-ink/15 px-1.5 py-0.5 font-mono text-[10px] text-subtle">
+                ESC
+              </kbd>
+            </div>
+            <div className="max-h-72 overflow-y-auto p-2 space-y-1">
+              {NAV_TABS.filter(
+                (t) =>
+                  !commandFilter.trim() ||
+                  t.label.toLowerCase().includes(commandFilter.toLowerCase())
+              ).map((tab) => {
+                const Icon = tab.icon;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(tab.id);
+                      setCommandOpen(false);
+                      setCommandFilter("");
+                    }}
+                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-xs text-ink hover:bg-panel"
+                  >
+                    <Icon className="h-4 w-4 text-accent" aria-hidden="true" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
     </div>

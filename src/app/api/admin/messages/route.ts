@@ -12,7 +12,12 @@ import { getClientIp, hashIp } from "@/lib/security";
 
 const patchMessageSchema = z.object({
   id: z.string().min(1),
-  status: z.enum(["UNREAD", "READ", "REPLIED", "ARCHIVED"]),
+  status: z.enum(["UNREAD", "READ", "REPLIED", "ARCHIVED"]).optional(),
+  category: z
+    .enum(["Engineering Role", "Freelance / Consulting", "Collaboration", "General"])
+    .optional(),
+  priority: z.enum(["LOW", "NORMAL", "HIGH"]).optional(),
+  adminNotes: z.string().trim().max(2000).nullable().optional(),
 });
 
 export async function GET(request: NextRequest) {
@@ -36,7 +41,14 @@ export async function PATCH(request: NextRequest) {
 
     const updated = await prisma.contactMessage.update({
       where: { id: parsed.id },
-      data: { status: parsed.status },
+      data: {
+        ...(parsed.status ? { status: parsed.status } : {}),
+        ...(parsed.category ? { category: parsed.category } : {}),
+        ...(parsed.priority ? { priority: parsed.priority } : {}),
+        ...(parsed.adminNotes !== undefined
+          ? { adminNotes: parsed.adminNotes || null }
+          : {}),
+      },
     });
 
     await recordAuditLog({

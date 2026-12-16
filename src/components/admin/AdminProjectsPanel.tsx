@@ -47,6 +47,10 @@ type ProjectRecord = {
   challenges: string | null;
   outcomes: string | null;
   caseStudyMarkdown: string | null;
+  architectureNodes?: unknown;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  scheduledPublishAt?: string | null;
   liveUrl: string | null;
   repoUrl: string | null;
   isFeatured: boolean;
@@ -80,6 +84,10 @@ const EMPTY_FORM = {
   challenges: "",
   outcomes: "",
   caseStudyMarkdown: "",
+  architectureNodesText: "",
+  seoTitle: "",
+  seoDescription: "",
+  scheduledPublishAt: "",
   liveUrl: "",
   repoUrl: "",
   isFeatured: false,
@@ -101,6 +109,35 @@ export function AdminProjectsPanel({
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [deleteTarget, setDeleteTarget] = useState<ProjectRecord | null>(null);
+  const [revisions, setRevisions] = useState<
+    Array<{ id: string; title: string; summary: string | null; createdAt: string }>
+  >([]);
+
+  async function loadRevisions(projectId: string) {
+    const res = await fetch(`/api/admin/projects/${projectId}/revisions`);
+    const json = (await res.json()) as {
+      ok: boolean;
+      data?: Array<{ id: string; title: string; summary: string | null; createdAt: string }>;
+    };
+    if (json.ok && json.data) setRevisions(json.data);
+  }
+
+  async function restoreRevision(projectId: string, revisionId: string) {
+    const res = await fetch(`/api/admin/projects/${projectId}/revisions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ revisionId }),
+    });
+    const json = (await res.json()) as { ok: boolean; data?: ProjectRecord; error?: string };
+    if (!res.ok || !json.ok || !json.data) {
+      onNotify({ type: "error", message: json.error || "Failed to restore revision." });
+      return;
+    }
+    onNotify({ type: "success", message: "Project restored to selected snapshot." });
+    startEdit(json.data);
+    await loadProjects();
+    onMutated();
+  }
 
   async function loadProjects() {
     const res = await fetch("/api/admin/projects");
@@ -129,6 +166,7 @@ export function AdminProjectsPanel({
 
   function startNew() {
     setForm({ ...EMPTY_FORM, sortOrder: projects.length });
+    setRevisions([]);
     setEditing(true);
   }
 
@@ -151,6 +189,14 @@ export function AdminProjectsPanel({
       challenges: p.challenges || "",
       outcomes: p.outcomes || "",
       caseStudyMarkdown: p.caseStudyMarkdown || "",
+      architectureNodesText: p.architectureNodes
+        ? JSON.stringify(p.architectureNodes, null, 2)
+        : "",
+      seoTitle: p.seoTitle || "",
+      seoDescription: p.seoDescription || "",
+      scheduledPublishAt: p.scheduledPublishAt
+        ? p.scheduledPublishAt.slice(0, 16)
+        : "",
       liveUrl: p.liveUrl || "",
       repoUrl: p.repoUrl || "",
       isFeatured: p.isFeatured,
@@ -165,12 +211,27 @@ export function AdminProjectsPanel({
       })),
     });
     setEditing(true);
+    void loadRevisions(p.id);
   }
 
   async function handleSave(e: FormEvent) {
     e.preventDefault();
     setSaving(true);
     try {
+      let parsedArchitectureNodes: unknown = undefined;
+      if (form.architectureNodesText.trim()) {
+        try {
+          parsedArchitectureNodes = JSON.parse(form.architectureNodesText);
+        } catch {
+          onNotify({
+            type: "error",
+            message: "Architecture Graph JSON is not valid JSON.",
+          });
+          setSaving(false);
+          return;
+        }
+      }
+
       const payload = {
         title: form.title,
         slug: form.slug || undefined,
@@ -191,6 +252,10 @@ export function AdminProjectsPanel({
         challenges: form.challenges || null,
         outcomes: form.outcomes || null,
         caseStudyMarkdown: form.caseStudyMarkdown || null,
+        architectureNodes: parsedArchitectureNodes ?? null,
+        seoTitle: form.seoTitle || null,
+        seoDescription: form.seoDescription || null,
+        scheduledPublishAt: form.scheduledPublishAt || null,
         liveUrl: form.liveUrl || null,
         repoUrl: form.repoUrl || null,
         isFeatured: form.isFeatured,
@@ -618,6 +683,117 @@ export function AdminProjectsPanel({
               }
             />
           </div>
+
+          <div className="grid grid-cols-1 gap-4 rounded-xl border border-ink/10 bg-canvas/70 p-4 sm:grid-cols-2">
+            <div>
+              <label className={labelCls}>Project SEO Title</label>
+              <input
+                className={inputCls}
+                value={form.seoTitle}
+                onChange={(e) => setForm({ ...form, seoTitle: e.target.value })}
+                placeholder="Optional custom search title"
+              />
+            </div>
+            <div>
+              <label className={labelCls}>Scheduled Publish Date (Optional)</label>
+              <input
+                type="datetime-local"
+                className={inputCls}
+                value={form.scheduledPublishAt}
+                onChange={(e) =>
+                  setForm({ ...form, scheduledPublishAt: e.target.value })
+                }
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Project SEO Description</label>
+              <input
+                className={inputCls}
+                value={form.seoDescription}
+                onChange={(e) =>
+                  setForm({ ...form, seoDescription: e.target.value })
+                }
+                placeholder="Concise search meta summary"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <div className="flex items-center justify-between mb-1">
+                <label className={labelCls}>
+                  Interactive Architecture Nodes (JSON)
+                </label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setForm({
+                      ...form,
+                      architectureNodesText: JSON.stringify(
+                        {
+                          nodes: [
+                            {
+                              id: "web-ui",
+                              label: "Client Interface",
+                              layer: "Frontend",
+                              role: "Describe UI rendering and client state.",
+                              stack: ["Next.js", "TypeScript"],
+                            },
+                            {
+                              id: "api-core",
+                              label: "API Service Layer",
+                              layer: "Backend API",
+                              role: "Describe validation, auth, and endpoints.",
+                              stack: ["REST", "Zod"],
+                            },
+                          ],
+                        },
+                        null,
+                        2
+                      ),
+                    })
+                  }
+                  className="font-mono text-[10px] text-accent hover:underline"
+                >
+                  Insert Starter Structure
+                </button>
+              </div>
+              <textarea
+                rows={4}
+                className={`${inputCls} font-mono text-xs`}
+                value={form.architectureNodesText}
+                onChange={(e) =>
+                  setForm({ ...form, architectureNodesText: e.target.value })
+                }
+                placeholder='Optional {"nodes": [{"id": "ui", "label": "...", "layer": "Frontend", "role": "..."}]}'
+              />
+            </div>
+          </div>
+
+          {form.id && revisions.length > 0 && (
+            <div className="rounded-xl border border-ink/10 bg-canvas/60 p-4 space-y-2.5">
+              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
+                Revision History ({revisions.length} snapshots)
+              </p>
+              <div className="max-h-36 overflow-y-auto space-y-1.5">
+                {revisions.map((rev) => (
+                  <div
+                    key={rev.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-ink/8 bg-surface px-3 py-2 font-mono text-[11px]"
+                  >
+                    <span className="text-muted">
+                      {rev.title} ·{" "}
+                      {new Date(rev.createdAt).toLocaleString()}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void restoreRevision(form.id, rev.id)}
+                      className="text-accent hover:underline"
+                    >
+                      Restore Snapshot
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center gap-6 pt-2">
             <label className="inline-flex items-center gap-2 text-sm text-ink cursor-pointer">
