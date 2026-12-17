@@ -10,6 +10,7 @@ import {
   Search,
   Send,
   ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   X,
 } from "lucide-react";
@@ -31,6 +32,12 @@ type Citation = {
   snippet: string;
 };
 
+type NavAction = {
+  label: string;
+  href?: string;
+  action?: "recruiter" | "settings";
+};
+
 type ChatMessage = {
   id: string;
   role: "user" | "assistant";
@@ -39,7 +46,32 @@ type ChatMessage = {
   provider?: string | null;
   model?: string | null;
   citations?: Citation[];
+  navActions?: NavAction[];
 };
+
+function detectConversationalActions(query: string): NavAction[] {
+  const q = query.toLowerCase();
+  const actions: NavAction[] = [];
+  if (/(project|build|backend|frontend|ai|architecture|repo)/.test(q)) {
+    actions.push({ label: "Explore Projects", href: "/projects" });
+  }
+  if (/(github|code|repository)/.test(q)) {
+    actions.push({ label: "View Skills & GitHub", href: "/skills" });
+  }
+  if (/(resume|cv|pdf|education|certif|hackathon|deloitte|internship)/.test(q)) {
+    actions.push({ label: "Open Resume Dossier", href: "/resume" });
+  }
+  if (/(contact|email|hire|reach|whatsapp|linkedin)/.test(q)) {
+    actions.push({ label: "Open Contact Console", href: "/contact" });
+  }
+  if (/(recruiter|summary|hiring|job)/.test(q)) {
+    actions.push({ label: "Switch to Recruiter Mode", action: "recruiter" });
+  }
+  if (/(cursor|theme|light|dark|setting|sound|3d)/.test(q)) {
+    actions.push({ label: "Open Experience Studio", action: "settings" });
+  }
+  return actions.slice(0, 3);
+}
 
 const STARTER_PROMPTS = [
   "What technologies does this developer specialize in?",
@@ -77,6 +109,7 @@ export function NovaConcierge({
     toggleCursor,
     commandOpen,
     setCommandOpen,
+    setSettingsOpen,
   } = usePortfolioExperience();
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -167,6 +200,8 @@ export function NovaConcierge({
         return;
       }
 
+      const navActions = detectConversationalActions(trimmed);
+
       setMessages((prev) => [
         ...prev,
         {
@@ -177,6 +212,7 @@ export function NovaConcierge({
           provider: json.data!.provider,
           model: json.data!.model,
           citations: json.data!.citations,
+          navActions,
         },
       ]);
     } catch {
@@ -356,9 +392,43 @@ export function NovaConcierge({
                           </span>
                         </div>
                       )}
-                      {m.citations && m.citations.length > 0 && (
+                      {((m.citations && m.citations.length > 0) ||
+                        (m.navActions && m.navActions.length > 0)) && (
                         <div className="flex flex-wrap gap-1.5">
-                          {m.citations.map((c) => (
+                          {m.navActions?.map((act) =>
+                            act.href ? (
+                              <button
+                                key={act.label}
+                                type="button"
+                                onClick={() => {
+                                  setNovaOpen(false);
+                                  router.push(act.href!);
+                                }}
+                                className="inline-flex items-center gap-1 rounded-md border border-accent/45 bg-accent/12 px-2 py-0.5 font-mono text-[10px] font-medium text-accent hover:bg-accent/20"
+                              >
+                                <Compass className="h-2.5 w-2.5" aria-hidden="true" />
+                                <span>{act.label}</span>
+                              </button>
+                            ) : (
+                              <button
+                                key={act.label}
+                                type="button"
+                                onClick={() => {
+                                  if (act.action === "recruiter") {
+                                    setRoleLens("recruiter");
+                                  } else if (act.action === "settings") {
+                                    setNovaOpen(false);
+                                    setSettingsOpen(true);
+                                  }
+                                }}
+                                className="inline-flex items-center gap-1 rounded-md border border-warm/45 bg-warm/12 px-2 py-0.5 font-mono text-[10px] font-medium text-warm hover:bg-warm/20"
+                              >
+                                <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
+                                <span>{act.label}</span>
+                              </button>
+                            )
+                          )}
+                          {m.citations?.map((c) => (
                             <Link
                               key={c.id}
                               href={c.route}
@@ -516,14 +586,27 @@ export function NovaConcierge({
                   <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-subtle">
                     Visitor Perspective Lens
                   </span>
-                  <button
-                    type="button"
-                    onClick={toggleCursor}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-ink/12 px-2 py-1 font-mono text-[10px] text-muted hover:text-ink"
-                  >
-                    <MousePointer2 className="h-3 w-3 text-accent" aria-hidden="true" />
-                    Cursor FX: {cursorEnabled ? "On" : "Off"}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCommandOpen(false);
+                        setSettingsOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-accent/40 bg-accent/10 px-2 py-1 font-mono text-[10px] text-accent hover:bg-accent/15"
+                    >
+                      <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
+                      Cursor &amp; UX Studio
+                    </button>
+                    <button
+                      type="button"
+                      onClick={toggleCursor}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-ink/12 px-2 py-1 font-mono text-[10px] text-muted hover:text-ink"
+                    >
+                      <MousePointer2 className="h-3 w-3 text-accent" aria-hidden="true" />
+                      Cursor FX: {cursorEnabled ? "On" : "Off"}
+                    </button>
+                  </div>
                 </div>
                 <div className="flex flex-wrap gap-1.5 px-2">
                   {LENS_OPTIONS.map((opt) => (

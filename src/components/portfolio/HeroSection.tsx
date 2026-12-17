@@ -1,8 +1,9 @@
 'use client';
 
-import { ArrowDown, ArrowUpRight, Download, Sparkles } from "lucide-react";
-import { motion } from "motion/react";
+import { ArrowDown, ArrowUpRight, Download, Mail, Sparkles } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import BlurText from "@/components/react-bits/BlurText";
 import DecryptedText from "@/components/react-bits/DecryptedText";
 import Magnet from "@/components/react-bits/Magnet";
@@ -44,7 +45,23 @@ export function HeroSection({
   socialLinks: HeroSocialLink[];
   hasPublishedResume: boolean;
 }) {
-  const { setNovaOpen } = usePortfolioExperience();
+  const { setNovaOpen, prefs } = usePortfolioExperience();
+  const prefersReduced = useReducedMotion();
+  const [focusIdx, setFocusIdx] = useState(0);
+  const focusPillars = [
+    "Full-Stack Systems Architecture",
+    "Interactive UI & Motion Craft",
+    "Deterministic AI & Verification",
+  ];
+
+  useEffect(() => {
+    if (prefersReduced || prefs.motionLevel === "reduced") return;
+    const id = window.setInterval(() => {
+      setFocusIdx((prev) => (prev + 1) % focusPillars.length);
+    }, 3200);
+    return () => window.clearInterval(id);
+  }, [prefersReduced, prefs.motionLevel, focusPillars.length]);
+
   const githubLink = socialLinks.find((s) =>
     s.platform.toLowerCase().includes("github")
   );
@@ -57,13 +74,21 @@ export function HeroSection({
       id="top"
       className="relative overflow-hidden bg-architectural-grid pt-28 pb-12 sm:pt-32 lg:pt-36"
     >
-      {/* Subtle atmospheric lighting */}
+      {/* Pre-baked radial atmospheric lighting (no expensive blur filter) */}
       <div
-        className="pointer-events-none absolute -top-32 left-1/4 h-[480px] w-[480px] rounded-full bg-accent/10 blur-[120px]"
+        className="pointer-events-none absolute -top-32 left-1/4 h-[520px] w-[520px] rounded-full"
+        style={{
+          background:
+            "radial-gradient(circle, color-mix(in srgb, var(--accent) 13%, transparent) 0%, transparent 70%)",
+        }}
         aria-hidden="true"
       />
       <div
-        className="pointer-events-none absolute top-1/3 right-0 h-[360px] w-[360px] rounded-full bg-warm/8 blur-[120px]"
+        className="pointer-events-none absolute top-1/3 right-0 h-[400px] w-[400px] rounded-full"
+        style={{
+          background:
+            "radial-gradient(circle, color-mix(in srgb, var(--accent-warm) 10%, transparent) 0%, transparent 70%)",
+        }}
         aria-hidden="true"
       />
 
@@ -89,9 +114,11 @@ export function HeroSection({
             </div>
 
             <div className="space-y-3">
-              <p className="font-mono text-xs sm:text-sm tracking-[0.22em] text-muted uppercase">
-                00 // {heroRole}
-              </p>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs sm:text-sm tracking-[0.2em] text-muted uppercase">
+                <span>00 {"//"} {heroRole}</span>
+                <span className="text-subtle" aria-hidden="true">·</span>
+                <span className="text-accent">{focusPillars[focusIdx]}</span>
+              </div>
               <h1 className="font-display text-4xl font-bold tracking-tight text-ink sm:text-6xl lg:text-7xl leading-[0.98]">
                 <BlurText
                   text={heroName}
@@ -138,6 +165,16 @@ export function HeroSection({
                 <Sparkles className="h-4 w-4" aria-hidden="true" />
                 <span>Ask NOVA</span>
               </button>
+
+              <Link
+                href="/contact"
+                data-cursor="link"
+                data-cursor-label="CONNECT"
+                className="inline-flex items-center gap-2 rounded-lg border border-warm/45 bg-warm/10 px-4 py-3 font-mono text-xs font-medium tracking-wider text-warm uppercase transition-colors hover:bg-warm/20"
+              >
+                <Mail className="h-4 w-4" aria-hidden="true" />
+                <span>Contact</span>
+              </Link>
 
               {hasPublishedResume && (
                 <Magnet padding={35} magnetStrength={0.25} maxOffset={10}>

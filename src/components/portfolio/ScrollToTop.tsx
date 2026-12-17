@@ -26,7 +26,7 @@ export function ScrollToTop() {
       onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
       aria-label="Scroll back to top"
       className={cn(
-        "fixed bottom-5 left-5 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-ink/15 bg-surface/95 text-ink shadow-lg backdrop-blur-xl transition-all duration-300 hover:border-accent/50 hover:text-accent",
+        "fixed bottom-5 left-5 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-ink/15 bg-surface text-ink shadow-lg transition-all duration-200 hover:border-accent/50 hover:text-accent",
         visible
           ? "translate-y-0 opacity-100"
           : "pointer-events-none translate-y-4 opacity-0"

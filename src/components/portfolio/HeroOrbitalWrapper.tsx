@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useReducedMotion } from "motion/react";
+import { usePortfolioExperience } from "@/lib/experience-context";
 import { useTheme } from "@/lib/theme-context";
 
 const HarmonicAstrolabeCanvas = dynamic(
@@ -77,8 +78,17 @@ function StaticAstrolabeFallback({ light }: { light: boolean }) {
 export function HeroOrbitalWrapper() {
   const prefersReduced = useReducedMotion();
   const { theme } = useTheme();
+  const { prefs } = usePortfolioExperience();
   const light = theme === "light";
   const [enableWebGL, setEnableWebGL] = useState(false);
+
+  const accentHexMap = {
+    teal: light ? "#0d9488" : "#38e8c6",
+    cyan: light ? "#0284c7" : "#38bdf8",
+    amber: light ? "#b45309" : "#e5b567",
+    emerald: light ? "#059669" : "#34d399",
+    violet: light ? "#6d28d9" : "#a78bfa",
+  } as const;
 
   useEffect(() => {
     const isDesktopViewport = window.matchMedia("(min-width: 768px)").matches;
@@ -87,18 +97,28 @@ export function HeroOrbitalWrapper() {
       canvas.getContext("webgl2") || canvas.getContext("webgl")
     );
     const id = requestAnimationFrame(() => {
-      setEnableWebGL(Boolean(isDesktopViewport && hasWebGL && !prefersReduced));
+      setEnableWebGL(
+        Boolean(
+          isDesktopViewport &&
+            hasWebGL &&
+            !prefersReduced &&
+            prefs.effects3dEnabled &&
+            prefs.motionLevel !== "reduced"
+        )
+      );
     });
     return () => cancelAnimationFrame(id);
-  }, [prefersReduced]);
+  }, [prefersReduced, prefs.effects3dEnabled, prefs.motionLevel]);
 
   return (
     <div className="relative aspect-square w-full max-w-[440px] mx-auto">
       {/* Atmospheric halo */}
-      <div
-        className="pointer-events-none absolute inset-6 rounded-full bg-radial from-accent/15 via-transparent to-transparent blur-2xl"
-        aria-hidden="true"
-      />
+      {prefs.bgEffectsEnabled && (
+        <div
+          className="pointer-events-none absolute inset-6 rounded-full bg-radial from-accent/15 via-transparent to-transparent blur-2xl"
+          aria-hidden="true"
+        />
+      )}
       {/* Corner calibration brackets */}
       <div className="pointer-events-none absolute inset-0 border border-ink/10 rounded-2xl">
         <span className="absolute -top-px -left-px h-4 w-4 border-t border-l border-accent/70" />
@@ -116,9 +136,9 @@ export function HeroOrbitalWrapper() {
 
       {enableWebGL ? (
         <HarmonicAstrolabeCanvas
-          reducedMotion={Boolean(prefersReduced)}
+          reducedMotion={Boolean(prefersReduced) || prefs.motionLevel !== "full"}
           palette={{
-            accent: light ? "#0d9488" : "#38e8c6",
+            accent: accentHexMap[prefs.accentPreset],
             warm: light ? "#b45309" : "#e5b567",
             hairline: light ? "#14161b" : "#f4f0e8",
           }}

@@ -7,12 +7,15 @@ import {
   Code2,
   Expand,
   FolderGit2,
+  GitCompare,
   Layers,
+  Search,
   X,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { SectionHeader } from "@/components/portfolio/SectionHeader";
+import { usePortfolioExperience } from "@/lib/experience-context";
 import { cn } from "@/lib/utils";
 
 export type ProjectItem = {
@@ -63,28 +66,49 @@ export function ProjectsSection({
   hideHeader?: boolean;
 }) {
   const [selectedCategory, setSelectedCategory] = useState("ALL");
+  const [searchTerm, setSearchTerm] = useState("");
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
+  const [compareModalOpen, setCompareModalOpen] = useState(false);
+  const { compareSlugs, toggleCompareSlug, clearCompare } =
+    usePortfolioExperience();
 
   const categories = Array.from(
     new Set(projects.map((p) => p.category).filter(Boolean))
   );
 
-  const filtered =
-    selectedCategory === "ALL"
-      ? projects
-      : projects.filter((p) => p.category === selectedCategory);
+  const normalizedQuery = searchTerm.trim().toLowerCase();
+  const filtered = projects.filter((p) => {
+    const matchesCat =
+      selectedCategory === "ALL" || p.category === selectedCategory;
+    if (!matchesCat) return false;
+    if (!normalizedQuery) return true;
+    const haystack = [
+      p.title,
+      p.subtitle || "",
+      p.description,
+      p.category,
+      ...p.techStack,
+    ]
+      .join(" ")
+      .toLowerCase();
+    return haystack.includes(normalizedQuery);
+  });
 
+  const compareProjects = projects.filter((p) => compareSlugs.includes(p.slug));
   const flagship = filtered[0] ?? null;
   const secondary = filtered.slice(1);
 
   useEffect(() => {
-    if (!activeProject) return;
+    if (!activeProject && !compareModalOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setActiveProject(null);
+      if (e.key === "Escape") {
+        setActiveProject(null);
+        setCompareModalOpen(false);
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeProject]);
+  }, [activeProject, compareModalOpen]);
 
   return (
     <section
@@ -101,35 +125,76 @@ export function ProjectsSection({
           />
         )}
 
-        {categories.length > 1 && (
-          <div className="mb-10 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setSelectedCategory("ALL")}
-              className={cn(
-                "rounded-full border px-4 py-2 font-mono text-xs transition-colors",
-                selectedCategory === "ALL"
-                  ? "border-accent bg-accent/15 text-accent"
-                  : "border-ink/12 bg-surface text-muted hover:text-ink"
-              )}
-            >
-              All ({projects.length})
-            </button>
-            {categories.map((cat) => (
+        {projects.length > 0 && (
+          <div className="mb-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-wrap gap-2">
               <button
-                key={cat}
                 type="button"
-                onClick={() => setSelectedCategory(cat)}
+                onClick={() => setSelectedCategory("ALL")}
                 className={cn(
                   "rounded-full border px-4 py-2 font-mono text-xs transition-colors",
-                  selectedCategory === cat
+                  selectedCategory === "ALL"
                     ? "border-accent bg-accent/15 text-accent"
                     : "border-ink/12 bg-surface text-muted hover:text-ink"
                 )}
               >
-                {cat}
+                All ({projects.length})
               </button>
-            ))}
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={cn(
+                    "rounded-full border px-4 py-2 font-mono text-xs transition-colors",
+                    selectedCategory === cat
+                      ? "border-accent bg-accent/15 text-accent"
+                      : "border-ink/12 bg-surface text-muted hover:text-ink"
+                  )}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <label className="relative flex items-center">
+                <Search
+                  className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-subtle"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Filter by stack or keyword..."
+                  aria-label="Filter projects by keyword or technology"
+                  className="w-56 rounded-full border border-ink/15 bg-surface pl-8 pr-3.5 py-1.5 text-xs text-ink placeholder:text-subtle focus:border-accent focus:outline-none"
+                />
+              </label>
+
+              {compareProjects.length > 0 && (
+                <div className="inline-flex items-center gap-2 rounded-full border border-accent/45 bg-accent/10 px-3 py-1.5 font-mono text-xs text-accent">
+                  <button
+                    type="button"
+                    disabled={compareProjects.length < 2}
+                    onClick={() => setCompareModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 disabled:opacity-60"
+                  >
+                    <GitCompare className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Compare ({compareProjects.length}/2)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={clearCompare}
+                    aria-label="Clear selected comparison projects"
+                    className="text-muted hover:text-ink"
+                  >
+                    <X className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -228,6 +293,25 @@ export function ProjectsSection({
                         <span>Full Page</span>
                         <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </Link>
+
+                      <button
+                        type="button"
+                        onClick={() => toggleCompareSlug(flagship.slug)}
+                        aria-pressed={compareSlugs.includes(flagship.slug)}
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2.5 font-mono text-xs transition-colors",
+                          compareSlugs.includes(flagship.slug)
+                            ? "border-accent bg-accent/15 text-accent"
+                            : "border-ink/12 text-muted hover:text-ink"
+                        )}
+                      >
+                        <GitCompare className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>
+                          {compareSlugs.includes(flagship.slug)
+                            ? "Selected"
+                            : "Compare"}
+                        </span>
+                      </button>
 
                       {flagship.liveUrl && (
                         <a
@@ -405,6 +489,25 @@ export function ProjectsSection({
                             <span>Details</span>
                             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                           </Link>
+
+                          <button
+                            type="button"
+                            onClick={() => toggleCompareSlug(project.slug)}
+                            aria-pressed={compareSlugs.includes(project.slug)}
+                            className={cn(
+                              "inline-flex items-center gap-1 rounded-lg border px-2.5 py-2 font-mono text-xs transition-colors",
+                              compareSlugs.includes(project.slug)
+                                ? "border-accent bg-accent/15 text-accent"
+                                : "border-ink/12 text-muted hover:text-ink"
+                            )}
+                          >
+                            <GitCompare className="h-3 w-3" aria-hidden="true" />
+                            <span>
+                              {compareSlugs.includes(project.slug)
+                                ? "Selected"
+                                : "Compare"}
+                            </span>
+                          </button>
 
                           {project.liveUrl && (
                             <a
@@ -632,6 +735,117 @@ export function ProjectsSection({
                   </a>
                 )}
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Side-by-Side Architecture Comparison Modal */}
+      {compareModalOpen && compareProjects.length === 2 && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Project Architecture Comparison"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/85 backdrop-blur-md p-4"
+          onClick={() => setCompareModalOpen(false)}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-3xl border border-ink/15 bg-surface p-6 sm:p-8 shadow-2xl space-y-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-ink/10 pb-4">
+              <div>
+                <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent">
+                  Architecture &amp; Stack Comparison
+                </span>
+                <h3 className="mt-1 font-display text-2xl font-bold text-ink">
+                  {compareProjects[0].title} vs {compareProjects[1].title}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCompareModalOpen(false)}
+                aria-label="Close comparison dialog"
+                className="rounded-lg border border-ink/15 p-2 text-muted hover:text-ink"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              {compareProjects.map((cp) => (
+                <div
+                  key={cp.id}
+                  className="rounded-2xl border border-ink/12 bg-panel/60 p-5 space-y-4"
+                >
+                  <div>
+                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-warm">
+                      {cp.category} · {cp.status.replace("_", " ")}
+                    </span>
+                    <h4 className="mt-1 font-display text-xl font-bold text-ink">
+                      {cp.title}
+                    </h4>
+                    <p className="mt-1 text-xs text-muted">{cp.description}</p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
+                      Technology Stack ({cp.techStack.length})
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {cp.techStack.map((t) => (
+                        <span
+                          key={t}
+                          className="rounded border border-ink/10 bg-canvas px-2 py-0.5 font-mono text-[10px] text-ink/85"
+                        >
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {cp.technicalArchitecture && (
+                    <div>
+                      <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">
+                        Architecture
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-muted">
+                        {cp.technicalArchitecture}
+                      </p>
+                    </div>
+                  )}
+
+                  {cp.engineeringDecisions && (
+                    <div>
+                      <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-subtle">
+                        Key Engineering Decisions
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-muted">
+                        {cp.engineeringDecisions}
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap gap-3 pt-2 border-t border-ink/10 font-mono text-xs">
+                    <Link
+                      href={`/projects/${cp.slug}`}
+                      onClick={() => setCompareModalOpen(false)}
+                      className="text-accent hover:underline"
+                    >
+                      Open Case Study →
+                    </Link>
+                    {cp.repoUrl && (
+                      <a
+                        href={cp.repoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-muted hover:text-ink"
+                      >
+                        GitHub ↗
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>

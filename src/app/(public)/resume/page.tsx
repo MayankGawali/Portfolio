@@ -4,9 +4,12 @@ import { PageIntroBanner } from "@/components/portfolio/PageIntroBanner";
 import { ResumeSection } from "@/components/portfolio/ResumeSection";
 import { getPublicPortfolioData } from "@/lib/portfolio-data";
 import {
+  getFallbackAbout,
+  getFallbackSettings,
   serializeCertifications,
   serializeEducation,
   serializeExperiences,
+  serializeProjects,
 } from "@/lib/portfolio-serializers";
 
 export const metadata: Metadata = {
@@ -17,9 +20,18 @@ export const metadata: Metadata = {
 
 async function ResumePageContent() {
   const data = await getPublicPortfolioData();
+  const settings = getFallbackSettings(data.settings);
+  const about = getFallbackAbout(data.about);
   const experiences = serializeExperiences(data.experiences);
   const education = serializeEducation(data.education);
   const certifications = serializeCertifications(data.certifications);
+  const projects = serializeProjects(data.projects);
+
+  const skillGroups = data.skillCategories.map((cat) => ({
+    id: cat.id,
+    name: cat.name,
+    skills: cat.skills.map((s) => s.name),
+  }));
 
   return (
     <>
@@ -27,7 +39,7 @@ async function ResumePageContent() {
         index="06"
         eyebrow="CURRICULUM VITAE"
         title="Resume & Dossier"
-        description="Synchronized professional summary, skills, published credentials, inline PDF preview, and verified PDF download."
+        description="Complete synchronized engineering dossier, verified hackathon and simulation certificates, inline PDF preview, and downloadable CV."
         breadcrumbLabel="Resume"
       />
       <ResumeSection
@@ -45,6 +57,20 @@ async function ResumePageContent() {
               }
             : null
         }
+        developerName={settings.heroName}
+        developerRole={settings.heroRole}
+        contactEmail={settings.contactEmail}
+        githubUsername={settings.githubUsername}
+        aboutHeadline={about.headline}
+        skillGroups={skillGroups}
+        projects={projects.map((p) => ({
+          id: p.id,
+          slug: p.slug,
+          title: p.title,
+          category: p.category,
+          techStack: p.techStack,
+          description: p.description,
+        }))}
         experiences={experiences}
         education={education}
         certifications={certifications}

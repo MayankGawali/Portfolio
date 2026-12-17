@@ -18,7 +18,8 @@ function AstrolabeAssembly({
   const coreRef = useRef<THREE.Mesh>(null);
   const groupRef = useRef<THREE.Group>(null);
 
-  useFrame((state, delta) => {
+  useFrame((state, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
     if (!groupRef.current) return;
     const targetX = reducedMotion ? 0 : pointerRef.current.y * 0.25;
     const targetY = reducedMotion ? 0 : pointerRef.current.x * 0.35;
@@ -55,7 +56,7 @@ function AstrolabeAssembly({
     <group ref={groupRef}>
       {/* Outer precision orbital ring */}
       <mesh ref={outerRingRef} rotation={[Math.PI / 3, 0.2, 0]}>
-        <torusGeometry args={[2.05, 0.014, 12, 96]} />
+        <torusGeometry args={[2.05, 0.014, 10, 64]} />
         <meshStandardMaterial
           color={palette.accent}
           emissive={palette.accent}
@@ -67,7 +68,7 @@ function AstrolabeAssembly({
 
       {/* Secondary brass meridian ring */}
       <mesh ref={innerRingRef} rotation={[-Math.PI / 4, 0.4, 0.2]}>
-        <torusGeometry args={[1.55, 0.01, 10, 80]} />
+        <torusGeometry args={[1.55, 0.01, 8, 56]} />
         <meshStandardMaterial
           color={palette.warm}
           emissive={palette.warm}
@@ -153,7 +154,7 @@ export default function HarmonicAstrolabeCanvas({
       aria-hidden="true"
     >
       <Canvas
-        dpr={[1, 1.5]}
+        dpr={[1, 1.35]}
         camera={{ position: [0, 0, 5.4], fov: 42 }}
         frameloop={isVisible ? "always" : "demand"}
         gl={{ antialias: true, alpha: true, powerPreference: "low-power" }}

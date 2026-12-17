@@ -1,7 +1,7 @@
 'use client';
 
 import { motion, useScroll, useSpring } from "motion/react";
-import { Lock, Menu, Moon, MousePointer2, Search, Sun, X } from "lucide-react";
+import { Lock, Menu, Moon, MousePointer2, Search, SlidersHorizontal, Sun, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -37,7 +37,7 @@ export function Navbar({
   announcementActive?: boolean;
 }) {
   const pathname = usePathname();
-  const { cursorEnabled, toggleCursor, setCommandOpen } =
+  const { cursorEnabled, toggleCursor, setCommandOpen, setSettingsOpen } =
     usePortfolioExperience();
   const { theme, toggleTheme } = useTheme();
   const { scrollYProgress } = useScroll();
@@ -177,6 +177,16 @@ export function Navbar({
 
           <button
             type="button"
+            onClick={() => setSettingsOpen(true)}
+            aria-label="Open Experience and Cursor Studio settings"
+            title="Experience & Cursor Studio (Ctrl/Cmd + ,)"
+            className="hidden md:inline-flex h-8 w-8 items-center justify-center rounded-md border border-ink/12 bg-surface/80 text-muted transition-colors hover:border-accent/40 hover:text-accent"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
             onClick={toggleTheme}
             aria-label={
               theme === "dark"
@@ -260,31 +270,42 @@ export function Navbar({
                 </Link>
               );
             })}
-            <div className="col-span-2 grid grid-cols-2 gap-2">
+            <div className="col-span-2 grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={toggleTheme}
-                className="flex items-center justify-center gap-2 rounded-lg border border-ink/12 bg-surface px-3 py-2.5 font-mono text-xs text-ink hover:border-accent/40"
+                className="flex items-center justify-center gap-1.5 rounded-lg border border-ink/12 bg-surface px-2.5 py-2.5 font-mono text-[11px] text-ink hover:border-accent/40"
               >
                 {theme === "dark" ? (
                   <>
                     <Sun className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-                    <span>Light Theme</span>
+                    <span>Light</span>
                   </>
                 ) : (
                   <>
                     <Moon className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-                    <span>Dark Theme</span>
+                    <span>Dark</span>
                   </>
                 )}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  setSettingsOpen(true);
+                }}
+                className="flex items-center justify-center gap-1.5 rounded-lg border border-ink/12 bg-surface px-2.5 py-2.5 font-mono text-[11px] text-ink hover:border-accent/40"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+                <span>Studio FX</span>
               </button>
               <Link
                 href="/admin"
                 onClick={() => setMobileOpen(false)}
-                className="flex items-center justify-center gap-2 rounded-lg border border-accent/30 bg-accent/10 px-3 py-2.5 font-mono text-xs text-accent"
+                className="flex items-center justify-center gap-1.5 rounded-lg border border-accent/30 bg-accent/10 px-2.5 py-2.5 font-mono text-[11px] text-accent"
               >
                 <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                Admin Studio
+                <span>Admin</span>
               </Link>
             </div>
           </nav>

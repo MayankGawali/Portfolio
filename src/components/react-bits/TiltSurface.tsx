@@ -18,6 +18,7 @@ export function TiltSurface({
   cursorLabel?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const rectRef = useRef<DOMRect | null>(null);
   const prefersReduced = useReducedMotion();
 
   const px = useMotionValue(0.5);
@@ -32,15 +33,22 @@ export function TiltSurface({
     damping: 26,
   });
 
-  function handleMove(e: MouseEvent<HTMLDivElement>) {
+  function handleEnter() {
     if (prefersReduced || !ref.current) return;
-    const rect = ref.current.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
+    rectRef.current = ref.current.getBoundingClientRect();
+  }
+
+  function handleMove(e: MouseEvent<HTMLDivElement>) {
+    if (prefersReduced) return;
+    const rect = rectRef.current || ref.current?.getBoundingClientRect();
+    if (!rect || !rect.width || !rect.height) return;
+    rectRef.current = rect;
     px.set((e.clientX - rect.left) / rect.width);
     py.set((e.clientY - rect.top) / rect.height);
   }
 
   function handleLeave() {
+    rectRef.current = null;
     px.set(0.5);
     py.set(0.5);
   }
@@ -48,6 +56,7 @@ export function TiltSurface({
   return (
     <motion.div
       ref={ref}
+      onMouseEnter={handleEnter}
       onMouseMove={handleMove}
       onMouseLeave={handleLeave}
       data-cursor={cursorMode}
