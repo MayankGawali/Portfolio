@@ -1,6 +1,6 @@
 'use client';
 
-import { Braces, CheckCircle2, Shield, Terminal, Workflow } from "lucide-react";
+import { Braces, CheckCircle2, Play, Shield, Terminal, Workflow } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 
@@ -40,9 +40,47 @@ const AUTH_STEPS = [
 ];
 
 export function EngineeringSandbox() {
-  const [tab, setTab] = useState<"json" | "auth" | "pipeline">("auth");
+  const [tab, setTab] = useState<"json" | "auth" | "pipeline" | "query">("auth");
   const [jsonInput, setJsonInput] = useState(SAMPLE_PAYLOAD);
   const [activeAuthStep, setActiveAuthStep] = useState(0);
+  const [selectedEndpoint, setSelectedEndpoint] = useState<
+    "/api/health" | "/api/github" | "/api/ai/explore"
+  >("/api/health");
+  const [queryResult, setQueryResult] = useState<{
+    status: number;
+    latencyMs: number;
+    body: string;
+  } | null>(null);
+  const [queryLoading, setQueryLoading] = useState(false);
+
+  async function runLiveQuery() {
+    setQueryLoading(true);
+    const started = performance.now();
+    try {
+      const isPost = selectedEndpoint === "/api/ai/explore";
+      const res = await fetch(selectedEndpoint, {
+        method: isPost ? "POST" : "GET",
+        headers: isPost ? { "Content-Type": "application/json" } : undefined,
+        body: isPost
+          ? JSON.stringify({ query: "Next.js PostgreSQL full-stack" })
+          : undefined,
+      });
+      const data = await res.json();
+      setQueryResult({
+        status: res.status,
+        latencyMs: Math.round(performance.now() - started),
+        body: JSON.stringify(data, null, 2),
+      });
+    } catch (err) {
+      setQueryResult({
+        status: 0,
+        latencyMs: Math.round(performance.now() - started),
+        body: err instanceof Error ? err.message : "Request failed",
+      });
+    } finally {
+      setQueryLoading(false);
+    }
+  }
 
   let parsedJson: { ok: true; formatted: string; keys: string[] } | { ok: false; error: string };
   try {
@@ -120,6 +158,19 @@ export function EngineeringSandbox() {
             >
               <Workflow className="h-3.5 w-3.5" aria-hidden="true" />
               Cache Boundary
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("query")}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-xs",
+                tab === "query"
+                  ? "border-accent bg-accent/15 text-accent"
+                  : "border-ink/12 bg-surface text-muted hover:text-ink"
+              )}
+            >
+              <Play className="h-3.5 w-3.5" aria-hidden="true" />
+              API Query Runner
             </button>
           </div>
         </div>
@@ -249,6 +300,64 @@ export function EngineeringSandbox() {
                 </div>
               ))}
             </div>
+          </div>
+        )}
+        {tab === "query" && (
+          <div className="rounded-2xl border border-ink/12 bg-surface p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                {(
+                  [
+                    { path: "/api/health", label: "GET /api/health" },
+                    { path: "/api/github", label: "GET /api/github" },
+                    { path: "/api/ai/explore", label: "POST /api/ai/explore" },
+                  ] as const
+                ).map((ep) => (
+                  <button
+                    key={ep.path}
+                    type="button"
+                    onClick={() => setSelectedEndpoint(ep.path)}
+                    className={cn(
+                      "rounded-lg border px-3 py-1.5 font-mono text-xs",
+                      selectedEndpoint === ep.path
+                        ? "border-accent bg-accent/15 text-accent"
+                        : "border-ink/12 bg-panel text-muted hover:text-ink"
+                    )}
+                  >
+                    {ep.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                disabled={queryLoading}
+                onClick={() => void runLiveQuery()}
+                className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 font-mono text-xs font-semibold text-canvas uppercase hover:brightness-110 disabled:opacity-50"
+              >
+                <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{queryLoading ? "Executing..." : "Run Query"}</span>
+              </button>
+            </div>
+
+            {queryResult ? (
+              <div className="space-y-2">
+                <div className="flex items-center gap-4 font-mono text-xs">
+                  <span className="text-accent">
+                    Status: {queryResult.status || "ERR"}
+                  </span>
+                  <span className="text-warm">
+                    Latency: {queryResult.latencyMs} ms
+                  </span>
+                </div>
+                <pre className="max-h-64 overflow-auto rounded-xl border border-ink/10 bg-canvas p-4 font-mono text-xs text-ink/90">
+                  {queryResult.body}
+                </pre>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-dashed border-ink/12 bg-canvas/50 p-6 text-center font-mono text-xs text-subtle">
+                Select a live portfolio endpoint above and click &ldquo;Run Query&rdquo; to inspect real JSON response &amp; latency.
+              </div>
+            )}
           </div>
         )}
       </div>
